@@ -1,0 +1,3406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Easy Dialer Tool - Offline & GitHub Pages Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
+  <style>
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans min-h-screen pb-16">
+
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-5 py-2.5 rounded-full shadow-lg text-sm font-semibold flex items-center gap-2 border border-slate-700 hidden animate-fade-in">
+    <span>✔</span> <span id="toast-msg">Notification</span>
+  </div>
+
+  <div class="max-w-4xl mx-auto px-4 py-6 space-y-5">
+    
+    <!-- Header Card -->
+    <header class="bg-slate-900 text-white rounded-2xl p-6 shadow-md">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-orange-600 flex items-center justify-center text-white shadow-sm font-bold text-lg">
+              📞
+            </div>
+            <h1 class="text-2xl font-black tracking-tight">Easy Dialer Tool</h1>
+            <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold px-2 py-0.5 rounded-full">
+              Full Standalone Edition
+            </span>
+          </div>
+          <p class="text-slate-400 text-xs sm:text-sm mt-1">
+            Direct Android phone dialing ➔ WhatsApp media feeder ➔ 1-click team batch splitting ➔ Sectioned reports
+          </p>
+        </div>
+
+        <div class="flex items-center flex-wrap gap-2">
+          <button type="button" onclick="openReadmeModal()" class="text-xs bg-orange-600 hover:bg-orange-500 text-white px-3 py-2 rounded-lg font-bold flex items-center gap-1.5 shadow-sm transition">
+            📖 User Guide
+          </button>
+          <button type="button" onclick="openConsolidatorModal()" class="text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-2 rounded-lg font-bold flex items-center gap-1.5 shadow-sm transition">
+            📊 Consolidate Reports
+          </button>
+          <button type="button" onclick="loadSampleData()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-lg font-medium border border-slate-700 transition">
+            ✨ Load Sample
+          </button>
+          <button type="button" onclick="clearAllData()" class="text-xs bg-rose-950/60 hover:bg-rose-900 text-rose-300 px-3 py-2 rounded-lg font-medium border border-rose-800/50 transition">
+            🗑 Clear
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Configuration Options -->
+    <section class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+            Campaign / Sheet Heading (Optional)
+          </label>
+          <input
+            type="text"
+            id="campaign-heading"
+            placeholder="e.g. Daily Calling - Special Batch (Centered in dialer)"
+            class="w-full text-sm font-semibold px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 outline-none transition"
+          />
+        </div>
+
+        <!-- Toggles & Security -->
+        <div class="flex flex-col justify-center space-y-2 pt-1">
+          <label class="flex items-center gap-2.5 cursor-pointer select-none">
+            <input type="checkbox" id="toggle-phone-col" class="w-4 h-4 rounded text-orange-600 focus:ring-orange-500 border-slate-300">
+            <span class="text-sm font-bold text-slate-800">Show Phone Numbers Column</span>
+            <span class="text-xs text-slate-400 font-normal">(Default hidden for clean Name + Call Button view)</span>
+          </label>
+
+          <label class="flex items-center gap-2.5 cursor-pointer select-none">
+            <input type="checkbox" id="toggle-manual-grid" onchange="toggleManualGrid(this.checked)" class="w-4 h-4 rounded text-orange-600 focus:ring-orange-500 border-slate-300">
+            <span class="text-sm font-bold text-slate-800">Show Manual Editable Table Grid</span>
+          </label>
+
+          <!-- Password / PIN Security Protection -->
+          <div class="pt-1">
+            <label class="flex items-center gap-2.5 cursor-pointer select-none">
+              <input type="checkbox" id="toggle-password" onchange="togglePasswordSection(this.checked)" class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 border-slate-300">
+              <span class="text-sm font-bold text-amber-900 flex items-center gap-1.5">
+                🔒 Protect with Password / PIN
+              </span>
+              <span class="text-xs text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full font-bold">
+                Security
+              </span>
+            </label>
+
+            <div id="password-input-box" class="mt-2 pl-6 flex flex-col sm:flex-row items-start sm:items-center gap-2 hidden bg-amber-50/80 p-2.5 rounded-xl border border-amber-200">
+              <label class="text-xs font-bold text-amber-900 shrink-0">
+                Set Sheet PIN / Password:
+              </label>
+              <input
+                type="text"
+                id="access-password"
+                value="1234"
+                placeholder="e.g. 1234 or SecretPass"
+                class="text-xs font-bold font-mono px-3 py-1.5 rounded-lg border border-amber-300 focus:border-amber-600 outline-none bg-white w-full sm:w-44"
+              />
+              <span class="text-[11px] text-amber-800">
+                Telecallers must enter this PIN/Password to open and dial contacts.
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- WhatsApp Feeders & Respectful Greeting Section -->
+      <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="text-emerald-600 font-bold">💬</span>
+            <h3 class="text-xs font-black text-slate-800 uppercase tracking-wider">
+              WhatsApp Feeders & Respectful Greeting Feeder
+            </h3>
+          </div>
+          <span class="text-[11px] text-slate-500 hidden sm:inline">
+            Pushed automatically when telecaller taps WhatsApp button (💬)
+          </span>
+        </div>
+
+        <!-- 1. Respectful Name Feeder (Namaste & Garu) -->
+        <div class="bg-white p-3.5 rounded-xl border border-slate-200 space-y-2.5 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <label class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+              ✨ 1. Respectful Name Feeder (Namaste & Garu Greeting)
+            </label>
+            <div id="greeting-preview" class="text-[11px] bg-emerald-50 text-emerald-800 px-3 py-1 rounded-lg border border-emerald-200 font-medium">
+              Greeting Preview: <strong>Namaste [Name] Garu,</strong>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">
+                WhatsApp Name Prefix (Greeting):
+              </label>
+              <input
+                type="text"
+                id="wa-prefix"
+                value="Namaste"
+                oninput="updateGreetingPreview()"
+                placeholder="e.g. Namaste"
+                class="w-full text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 focus:border-emerald-500 outline-none bg-slate-50/50"
+              />
+              <p class="text-[10px] text-slate-400 mt-0.5">Defaults to <strong>Namaste</strong> (e.g. <em>Namaste Rajesh</em>)</p>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">
+                WhatsApp Name Suffix (Honorific):
+              </label>
+              <input
+                type="text"
+                id="wa-suffix"
+                value="Garu"
+                oninput="updateGreetingPreview()"
+                placeholder="e.g. Garu"
+                class="w-full text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 focus:border-emerald-500 outline-none bg-slate-50/50"
+              />
+              <p class="text-[10px] text-slate-400 mt-0.5">Defaults to <strong>Garu</strong> (e.g. <em>Rajesh Garu</em>)</p>
+            </div>
+          </div>
+
+          <!-- Quick Presets -->
+          <div class="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
+            <span class="text-slate-500 font-bold">Quick Presets:</span>
+            <button type="button" onclick="setGreetingPreset('Namaste', 'Garu')" class="bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-800 px-2 py-0.5 rounded font-semibold border border-slate-200 transition">
+              Namaste ... Garu
+            </button>
+            <button type="button" onclick="setGreetingPreset('Dear', 'Sir/Madam')" class="bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-800 px-2 py-0.5 rounded font-semibold border border-slate-200 transition">
+              Dear ... Sir/Madam
+            </button>
+            <button type="button" onclick="setGreetingPreset('Hello', 'Ji')" class="bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-800 px-2 py-0.5 rounded font-semibold border border-slate-200 transition">
+              Hello ... Ji
+            </button>
+            <button type="button" onclick="setGreetingPreset('Respected', 'Sir')" class="bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-800 px-2 py-0.5 rounded font-semibold border border-slate-200 transition">
+              Respected ... Sir
+            </button>
+            <button type="button" onclick="setGreetingPreset('', '')" class="bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 px-2 py-0.5 rounded font-medium border border-slate-200 transition">
+              Clear Prefix/Suffix
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Flyer / Attachment & 3. Message Template -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-1.5">
+            <label class="block text-xs font-bold text-slate-700">
+              2. Upload Flyer / PDF / TXT / Image Feeder:
+            </label>
+            <div class="flex items-center gap-2">
+              <input type="file" id="wa-attachment-input" onchange="handleAttachmentSelected(this.files)" class="hidden" accept="image/*,.pdf,.txt,.doc,.docx" />
+              <button type="button" onclick="document.getElementById('wa-attachment-input').click()" class="w-full border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-xl p-3 text-center bg-white hover:bg-emerald-50/50 transition">
+                <div class="flex items-center justify-center gap-2 text-xs font-bold text-slate-700">
+                  <span>📎</span>
+                  <span id="wa-attachment-label">Select Flyer Image or PDF document</span>
+                </div>
+              </button>
+              <button type="button" id="remove-attachment-btn" onclick="removeAttachment()" class="hidden text-slate-400 hover:text-rose-600 p-2 rounded-lg hover:bg-slate-100" title="Remove attachment">
+                ✕
+              </button>
+            </div>
+            <p class="text-[10px] text-slate-400">Pushed automatically when telecallers click the WhatsApp action button.</p>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="block text-xs font-bold text-slate-700">
+                3. Paste Message Template Feeder:
+              </label>
+              <div class="flex items-center gap-1 text-[10px]">
+                <button type="button" onclick="insertToken('{name}')" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold px-1.5 py-0.5 rounded">
+                  + {name}
+                </button>
+                <button type="button" onclick="insertToken('{respectful_name}')" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-bold px-1.5 py-0.5 rounded">
+                  + {respectful_name}
+                </button>
+              </div>
+            </div>
+            <textarea
+              id="wa-message"
+              rows="3"
+              placeholder="e.g. Hello {name}, greetings! Here are our special event details."
+              class="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none"
+            ></textarea>
+            <p class="text-[10.5px] text-slate-400">
+              Tip: Use <code class="text-emerald-700 font-bold">{name}</code> or <code class="text-indigo-700 font-bold">{respectful_name}</code> (inserts Namaste [Name] Garu).
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Paste List Card -->
+    <section class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <span>✨</span>
+          1. Paste Your List (Auto-Detect S.No, Names & Numbers)
+        </h2>
+        <span id="contact-badge" class="bg-orange-100 text-orange-800 text-xs font-bold px-2.5 py-0.5 rounded-full hidden">
+          0 Contacts Recognized
+        </span>
+      </div>
+
+      <p class="text-xs text-slate-500">
+        Copy from Excel, PDF tables, WhatsApp, or Word and paste below. The system automatically detects serial numbers, contact names, and phone numbers.
+      </p>
+
+      <textarea
+        id="paste-input"
+        oninput="handlePasteInput(this.value)"
+        rows="5"
+        placeholder="Paste Excel columns, PDF tables, or text here...&#10;Example:&#10;1. John Doe 9876543210&#10;2. Priya Singh 9123456780"
+        class="w-full text-sm font-mono p-3.5 rounded-xl border border-slate-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 outline-none transition"
+      ></textarea>
+    </section>
+
+    <!-- Preview Detected Contacts Table -->
+    <section id="preview-section" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3 hidden">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <span class="text-emerald-600">✔</span>
+          2. Preview Detected Contacts (<span id="preview-count">0</span>)
+        </h2>
+        <span class="text-xs text-slate-400">Cross-check before generating</span>
+      </div>
+
+      <div class="border border-slate-200 rounded-xl overflow-hidden max-h-60 overflow-y-auto custom-scrollbar">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-800 text-white text-xs uppercase font-bold sticky top-0">
+            <tr>
+              <th class="px-3 py-2 w-12 text-center">SN</th>
+              <th class="px-3 py-2">Contact Name</th>
+              <th class="px-3 py-2">Phone Number</th>
+              <th class="px-3 py-2 w-16 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody id="preview-tbody" class="divide-y divide-slate-100 font-medium"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Manual Editable Grid Section -->
+    <section id="manual-grid-section" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3 hidden">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">Manual Editable Grid</h2>
+        <button type="button" onclick="addManualRow()" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-3 py-1.5 rounded-lg font-bold flex items-center gap-1">
+          + Add Row
+        </button>
+      </div>
+
+      <div class="border border-slate-200 rounded-xl overflow-hidden max-h-64 overflow-y-auto custom-scrollbar">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-100 text-slate-700 text-xs uppercase font-bold sticky top-0 border-b border-slate-200">
+            <tr>
+              <th class="px-3 py-2 w-14 text-center">SN</th>
+              <th class="px-3 py-2">Name</th>
+              <th class="px-3 py-2">Phone</th>
+              <th class="px-3 py-2 w-14 text-center">Del</th>
+            </tr>
+          </thead>
+          <tbody id="manual-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Batch Splitting Card -->
+    <section class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-indigo-600 font-bold">🔀</span>
+          <h2 class="text-base font-bold text-slate-900">
+            Team Division & Batch Splitting (Optional)
+          </h2>
+        </div>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" id="toggle-split" onchange="toggleSplitSection(this.checked)" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
+          <span class="text-xs font-bold text-indigo-900">
+            Divide contacts into multiple files (for team telecallers)
+          </span>
+        </label>
+      </div>
+
+      <div id="split-box" class="bg-indigo-50/70 p-4 rounded-xl border border-indigo-200 space-y-3 hidden">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <label class="block text-xs font-bold text-indigo-950">
+              Number of divided files needed:
+            </label>
+            <p class="text-xs text-indigo-800">
+              No limits! If you enter 5, contacts will be split evenly across 5 HTML files.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input
+              type="number"
+              id="num-split-files"
+              min="1"
+              max="1000"
+              value="2"
+              onchange="updateSplitCalc()"
+              class="w-24 px-3 py-2 text-center text-sm font-bold rounded-xl border border-indigo-300 bg-white outline-none"
+            />
+            <span class="text-xs font-semibold text-indigo-900">files</span>
+          </div>
+        </div>
+        <div id="split-summary-badge" class="text-xs text-indigo-900 font-medium bg-white/80 p-2.5 rounded-lg border border-indigo-100 flex items-center justify-between">
+          <span>Distribution: <strong id="contacts-per-file">~0 contacts</strong> per file</span>
+          <span>Total Contacts: <strong id="split-total-contacts">0</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1-Click Action Card -->
+    <section class="bg-gradient-to-br from-orange-500 to-amber-600 rounded-2xl p-6 text-white shadow-lg space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-black">Ready to Generate Easy Dialer?</h2>
+          <p class="text-orange-100 text-sm mt-0.5">
+            Generates standalone HTML sheets with 1-tap orange dialer, WhatsApp media button, and sectioned reports.
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <button
+            type="button"
+            id="download-btn"
+            onclick="handleMainDownload()"
+            class="bg-white hover:bg-orange-50 text-orange-700 font-extrabold text-base px-6 py-3.5 rounded-xl shadow-md flex items-center justify-center gap-2.5 transition active:scale-95"
+          >
+            <span>📥</span>
+            <span id="download-btn-text">Download Android HTML Dialer</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Consolidator Modal Container -->
+  <div id="consolidator-modal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/80 backdrop-blur-sm hidden animate-fade-in">
+    <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[94vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <!-- Modal Header -->
+      <div class="bg-slate-900 text-white px-6 py-4 border-b border-slate-800 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-orange-600 flex items-center justify-center text-white font-bold text-lg shadow-md">
+            📊
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-lg font-black text-white">Report Consolidator Feeder</h2>
+              <span class="bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                PDF & Text Feeding
+              </span>
+            </div>
+            <p class="text-xs text-slate-400">
+              Consolidate multiple telecaller reports via PDF uploads or pasted WhatsApp text ➔ Master PDF & WhatsApp summary
+            </p>
+          </div>
+        </div>
+        <button type="button" onclick="closeConsolidatorModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 text-lg">
+          ✕
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="flex-1 overflow-y-auto p-5 space-y-5 text-sm custom-scrollbar">
+        <!-- Title & Sample -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <div class="flex-1">
+            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+              Master Report Campaign Title
+            </label>
+            <input type="text" id="master-report-title" value="Master Telecalling Summary Report" class="w-full text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 outline-none bg-white" />
+          </div>
+          <div class="flex items-center gap-2 pt-1">
+            <button type="button" onclick="loadConsolidatorSample()" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3 py-1.5 rounded-lg">
+              ✨ Load Sample
+            </button>
+            <button type="button" onclick="clearConsolidatorData()" class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold px-3 py-1.5 rounded-lg border border-rose-200">
+              🗑 Clear All
+            </button>
+          </div>
+        </div>
+
+        <!-- Feeder Navigation Tabs -->
+        <div>
+          <div class="flex items-center gap-2 border-b border-slate-200 mb-3">
+            <button type="button" id="tab-btn-pdf" onclick="switchConsolidatorTab('pdf')" class="pb-2.5 px-3.5 font-bold text-xs border-b-2 border-orange-600 text-orange-600">
+              📄 Option 1: PDF File Feeder
+            </button>
+            <button type="button" id="tab-btn-text" onclick="switchConsolidatorTab('text')" class="pb-2.5 px-3.5 font-bold text-xs border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+              💬 Option 2: Text / WhatsApp Feeder
+            </button>
+          </div>
+
+          <!-- PDF Tab Content -->
+          <div id="consolidator-tab-pdf" class="space-y-3">
+            <div class="border-2 border-dashed border-slate-300 hover:border-orange-500 rounded-2xl p-6 text-center bg-slate-50/50 hover:bg-orange-50/30 cursor-pointer" onclick="document.getElementById('pdf-report-input').click()">
+              <input type="file" id="pdf-report-input" multiple accept=".pdf,application/pdf,.txt,.json,.csv" onchange="handleReportFilesUploaded(this.files)" class="hidden" />
+              <div class="text-3xl mb-1">📤</div>
+              <p class="text-sm font-bold text-slate-800">Click to select or drag & drop multiple telecaller PDF reports here</p>
+              <p class="text-xs text-slate-500 mt-0.5">Supports daily PDF summary reports exported by Easy Dialer.</p>
+            </div>
+            <div id="uploaded-files-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+
+          <!-- Text Tab Content -->
+          <div id="consolidator-tab-text" class="space-y-3 hidden">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold text-slate-700 uppercase">Paste WhatsApp Reports:</label>
+              <button type="button" onclick="parseTextFeeder()" class="text-xs bg-orange-600 hover:bg-orange-700 text-white font-bold px-3 py-1 rounded-lg">
+                Parse Text
+              </button>
+            </div>
+            <textarea id="consolidator-text-input" rows="6" placeholder="Paste WhatsApp reports from telecallers here..." class="w-full text-xs font-mono p-3 rounded-xl border border-slate-300 outline-none bg-slate-50/40"></textarea>
+          </div>
+        </div>
+
+        <!-- Master Overview Output -->
+        <div id="master-results-box" class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-4 hidden">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+            <span class="font-extrabold text-slate-900 text-xs uppercase">
+              Master Consolidated Summary (<span id="master-total-count">0</span> Records)
+            </span>
+          </div>
+
+          <!-- Status Metric Cards -->
+          <div class="grid grid-cols-3 sm:grid-cols-7 gap-2 text-center text-xs font-bold" id="master-metric-cards"></div>
+
+          <!-- Master Table -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden max-h-56 overflow-y-auto bg-white custom-scrollbar">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-900 text-white sticky top-0 font-bold">
+                <tr>
+                  <th class="p-2 w-12 text-center">SN</th>
+                  <th class="p-2">Name</th>
+                  <th class="p-2">Phone</th>
+                  <th class="p-2">Outcome / Remarks</th>
+                  <th class="p-2">Telecaller</th>
+                </tr>
+              </thead>
+              <tbody id="master-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-wrap gap-2.5 pt-2">
+            <button type="button" onclick="downloadMasterPdf()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2">
+              📄 Download Master PDF Report
+            </button>
+            <button type="button" onclick="shareMasterWhatsApp()" class="flex-1 bg-[#25d366] hover:bg-[#20bd5a] text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2">
+              💬 Share Master WhatsApp Summary
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="bg-slate-50 px-6 py-3 border-t border-slate-200 flex items-center justify-end">
+        <button type="button" onclick="closeConsolidatorModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- README Modal Container -->
+  <div id="readme-modal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/80 backdrop-blur-sm hidden animate-fade-in">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-4 border-b border-slate-800 flex items-center justify-between shrink-0">
+        <h2 class="text-base font-black">📖 Easy Dialer User Guide & Architecture</h2>
+        <button type="button" onclick="closeReadmeModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <div class="p-6 overflow-y-auto space-y-4 text-xs text-slate-700 leading-relaxed custom-scrollbar">
+        <div class="bg-orange-50 border border-orange-200 rounded-xl p-3 text-orange-950 font-medium">
+          <strong>Zero Server Dependency:</strong> Everything runs 100% in your browser. Generates lightweight single-file HTML dialers that work offline on any Android or iPhone.
+        </div>
+        <div>
+          <h3 class="font-bold text-slate-900 text-sm mb-1">Key Workflows:</h3>
+          <ol class="list-decimal list-inside space-y-1.5 text-slate-600">
+            <li><strong>Paste Contacts:</strong> Paste from Excel/PDF. Names and phone numbers are automatically detected.</li>
+            <li><strong>Respectful Greeting:</strong> Pre-set <em>Namaste [Name] Garu</em> or custom prefixes and honorifics.</li>
+            <li><strong>Password Lock:</strong> Set a PIN/Password to protect the contact list when sharing.</li>
+            <li><strong>Team Batch Splitting:</strong> Split into multiple batch files for telecallers in 1-click (.ZIP).</li>
+            <li><strong>Consolidator Feeder:</strong> Drag and drop telecaller report PDFs to generate a consolidated Master PDF.</li>
+          </ol>
+        </div>
+        <div class="border-t border-slate-200 pt-3">
+          <h3 class="font-bold text-slate-900 text-sm mb-1">Credits & Contributors:</h3>
+          <ul class="list-disc list-inside space-y-1 text-slate-600">
+            <li>Google AI Studio</li>
+            <li>Claude (Anthropic)</li>
+          </ul>
+        </div>
+      </div>
+      <div class="bg-slate-50 px-6 py-3 border-t border-slate-200 flex justify-end">
+        <button type="button" onclick="closeReadmeModal()" class="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg font-bold text-xs">
+          Got it
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // State management
+    let leads = [];
+    let waAttachmentData = null;
+    let waAttachmentName = '';
+    let consolidatedEntries = [];
+    let uploadedReportFiles = [];
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3500);
+    }
+
+    function updateGreetingPreview() {
+      const prefix = document.getElementById('wa-prefix').value.trim();
+      const suffix = document.getElementById('wa-suffix').value.trim();
+      let text = 'Greeting Preview: <strong>';
+      if (prefix) text += prefix + ' ';
+      text += '[Name]';
+      if (suffix) text += ' ' + suffix;
+      text += ',</strong>';
+      document.getElementById('greeting-preview').innerHTML = text;
+    }
+
+    function setGreetingPreset(prefix, suffix) {
+      document.getElementById('wa-prefix').value = prefix;
+      document.getElementById('wa-suffix').value = suffix;
+      updateGreetingPreview();
+      showToast('Greeting preset applied: ' + (prefix || '') + ' ... ' + (suffix || ''));
+    }
+
+    function insertToken(token) {
+      const msgArea = document.getElementById('wa-message');
+      msgArea.value += ' ' + token;
+      msgArea.focus();
+    }
+
+    function togglePasswordSection(checked) {
+      const box = document.getElementById('password-input-box');
+      if (checked) {
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function toggleManualGrid(checked) {
+      const grid = document.getElementById('manual-grid-section');
+      if (checked) {
+        grid.classList.remove('hidden');
+        renderManualTable();
+      } else {
+        grid.classList.add('hidden');
+      }
+    }
+
+    function toggleSplitSection(checked) {
+      const box = document.getElementById('split-box');
+      const btnText = document.getElementById('download-btn-text');
+      if (checked) {
+        box.classList.remove('hidden');
+        updateSplitCalc();
+        btnText.textContent = 'Download Batch Files (.ZIP)';
+      } else {
+        box.classList.add('hidden');
+        btnText.textContent = 'Download Android HTML Dialer';
+      }
+    }
+
+    function updateSplitCalc() {
+      const numFiles = parseInt(document.getElementById('num-split-files').value) || 1;
+      const count = leads.length;
+      document.getElementById('split-total-contacts').textContent = count;
+      const perFile = count > 0 ? Math.ceil(count / numFiles) : 0;
+      document.getElementById('contacts-per-file').textContent = '~' + perFile + ' contacts';
+    }
+
+    function handleAttachmentSelected(files) {
+      if (!files || files.length === 0) return;
+      const file = files[0];
+      waAttachmentName = file.name;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        waAttachmentData = e.target.result;
+        document.getElementById('wa-attachment-label').textContent = 'Attached: ' + file.name;
+        document.getElementById('remove-attachment-btn').classList.remove('hidden');
+        showToast('Attachment loaded: ' + file.name);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeAttachment() {
+      waAttachmentData = null;
+      waAttachmentName = '';
+      document.getElementById('wa-attachment-input').value = '';
+      document.getElementById('wa-attachment-label').textContent = 'Select Flyer Image or PDF document';
+      document.getElementById('remove-attachment-btn').classList.add('hidden');
+      showToast('Attachment removed');
+    }
+
+    function handlePasteInput(text) {
+      if (!text.trim()) {
+        leads = [];
+        renderPreview();
+        return;
+      }
+      const lines = text.split(/\r?\n/);
+      const parsed = [];
+      let autoIdx = 1;
+
+      for (const line of lines) {
+        const tr = line.trim();
+        if (!tr) continue;
+
+        // Skip header lines
+        const low = tr.toLowerCase();
+        if ((low.includes('s.no') || low.includes('sn')) && (low.includes('name') || low.includes('contact')) && low.includes('phone')) {
+          continue;
+        }
+
+        // Match phone number
+        const phoneMatch = tr.match(/(?:\+?\d{1,3}[-.\s]?)?\(?\d{3,4}\)?[-.\s]?\d{3,4}[-.\s]?\d{3,9}/);
+        if (phoneMatch) {
+          const phone = phoneMatch[0].trim();
+          let rem = tr.replace(phone, '').trim();
+
+          let sn = String(autoIdx++);
+          const snMatch = rem.match(/^(?:#|\[|\()?(\d+)(?:\.|\)|\]|\s|-)+/);
+          if (snMatch) {
+            sn = snMatch[1];
+            rem = rem.replace(snMatch[0], '').trim();
+          }
+
+          const name = rem.replace(/^[-–:.s]+|[-–:.s]+$/g, '').trim() || 'Contact';
+
+          parsed.push({
+            id: 'lead_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
+            serialNo: sn,
+            name: name,
+            phone: phone,
+            status: 'pending'
+          });
+        }
+      }
+
+      leads = parsed;
+      renderPreview();
+      updateSplitCalc();
+    }
+
+    function renderPreview() {
+      const section = document.getElementById('preview-section');
+      const badge = document.getElementById('contact-badge');
+      const tbody = document.getElementById('preview-tbody');
+      const countSpan = document.getElementById('preview-count');
+
+      if (leads.length === 0) {
+        section.classList.add('hidden');
+        badge.classList.add('hidden');
+        return;
+      }
+
+      section.classList.remove('hidden');
+      badge.classList.remove('hidden');
+      badge.textContent = leads.length + ' Contacts Recognized';
+      countSpan.textContent = leads.length;
+
+      tbody.innerHTML = '';
+      leads.forEach((l, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50';
+        tr.innerHTML = `
+          <td class="px-3 py-2 text-center text-slate-400 text-xs font-bold">${l.serialNo || (idx + 1)}</td>
+          <td class="px-3 py-2 font-bold text-slate-800">${escapeHtml(l.name)}</td>
+          <td class="px-3 py-2 font-mono text-slate-600 text-xs">${escapeHtml(l.phone)}</td>
+          <td class="px-3 py-2 text-center">
+            <button type="button" onclick="deleteLead(${idx})" class="text-slate-400 hover:text-rose-600 p-1 transition" title="Delete">✕</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      if (document.getElementById('toggle-manual-grid').checked) {
+        renderManualTable();
+      }
+    }
+
+    function deleteLead(idx) {
+      leads.splice(idx, 1);
+      renderPreview();
+      updateSplitCalc();
+    }
+
+    function renderManualTable() {
+      const tbody = document.getElementById('manual-tbody');
+      tbody.innerHTML = '';
+      leads.forEach((l, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="p-1 text-center font-bold text-xs text-slate-500">${l.serialNo || (idx + 1)}</td>
+          <td class="p-1"><input type="text" value="${escapeHtml(l.name)}" oninput="updateLeadField(${idx}, 'name', this.value)" class="w-full text-xs font-semibold px-2 py-1 border border-slate-200 rounded" /></td>
+          <td class="p-1"><input type="text" value="${escapeHtml(l.phone)}" oninput="updateLeadField(${idx}, 'phone', this.value)" class="w-full text-xs font-mono px-2 py-1 border border-slate-200 rounded" /></td>
+          <td class="p-1 text-center"><button type="button" onclick="deleteLead(${idx})" class="text-slate-400 hover:text-rose-600">✕</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateLeadField(idx, field, val) {
+      if (leads[idx]) {
+        leads[idx][field] = val;
+      }
+    }
+
+    function addManualRow() {
+      leads.push({
+        id: 'lead_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
+        serialNo: String(leads.length + 1),
+        name: 'New Contact',
+        phone: '',
+        status: 'pending'
+      });
+      renderPreview();
+      renderManualTable();
+    }
+
+    function loadSampleData() {
+      const sample = "1\tRahul Sharma\t9876543210\n2\tPriya Patel\t9812345678\n3\tAmit Kumar\t9765432109\n4\tSneha Reddy\t9845123670\n5\tVikram Verma\t9988776655\n6\tAnanya Rao\t9123456780\n7\tRajesh Gupta\t9876123450\n8\tPooja Nair\t9900112233\n9\tSuresh Raina\t9898989898\n10\tKavita Sen\t9123123123";
+      document.getElementById('paste-input').value = sample;
+      document.getElementById('wa-message').value = "Hello {name}, greetings! Regarding your enquiry, here are our special event details.";
+      handlePasteInput(sample);
+      showToast('Sample dataset with 10 contacts loaded!');
+    }
+
+    function clearAllData() {
+      leads = [];
+      document.getElementById('paste-input').value = '';
+      document.getElementById('wa-message').value = '';
+      removeAttachment();
+      renderPreview();
+      updateSplitCalc();
+      showToast('Cleared all data!');
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Main Download Handler (Single File or ZIP)
+    async function handleMainDownload() {
+      if (leads.length === 0) {
+        showToast('Please paste or enter some contacts first!');
+        return;
+      }
+
+      const isSplit = document.getElementById('toggle-split').checked;
+      const heading = document.getElementById('campaign-heading').value.trim() || 'Daily Calling Sheet';
+      const showPhone = document.getElementById('toggle-phone-col').checked;
+      const isProtected = document.getElementById('toggle-password').checked;
+      const password = isProtected ? document.getElementById('access-password').value.trim() : '';
+      const prefix = document.getElementById('wa-prefix').value.trim();
+      const suffix = document.getElementById('wa-suffix').value.trim();
+      const waMsg = document.getElementById('wa-message').value;
+
+      if (!isSplit) {
+        // Download Single Standalone HTML Dialer
+        const html = buildDialerHtml({
+          title: heading,
+          leads: leads,
+          showPhoneColumn: showPhone,
+          whatsappImageBase64: waAttachmentData,
+          whatsappImageName: waAttachmentName,
+          whatsappMessageTemplate: waMsg,
+          waPrefix: prefix,
+          waSuffix: suffix,
+          password: password
+        });
+
+        downloadFile(html, (heading.toLowerCase().replace(/[^a-z0-9]/g, '_') || 'easy_dialer') + '.html', 'text/html');
+        showToast('Easy Dialer HTML file downloaded!');
+      } else {
+        // Download Multi-Batch ZIP
+        const numFiles = Math.max(1, parseInt(document.getElementById('num-split-files').value) || 1);
+        const zip = new JSZip();
+        const chunkSize = Math.ceil(leads.length / numFiles);
+
+        for (let i = 0; i < numFiles; i++) {
+          const chunk = leads.slice(i * chunkSize, (i + 1) * chunkSize);
+          if (chunk.length === 0) break;
+          const batchTitle = heading + ' - Batch ' + (i + 1);
+          const chunkHtml = buildDialerHtml({
+            title: batchTitle,
+            leads: chunk,
+            showPhoneColumn: showPhone,
+            whatsappImageBase64: waAttachmentData,
+            whatsappImageName: waAttachmentName,
+            whatsappMessageTemplate: waMsg,
+            waPrefix: prefix,
+            waSuffix: suffix,
+            password: password
+          });
+          zip.file('Batch_' + (i + 1) + '_' + (heading.toLowerCase().replace(/[^a-z0-9]/g, '_')) + '.html', chunkHtml);
+        }
+
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = (heading.toLowerCase().replace(/[^a-z0-9]/g, '_') || 'batch_dialers') + '_split.zip';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('ZIP with ' + numFiles + ' batches downloaded!');
+      }
+    }
+
+    function downloadFile(content, fileName, mimeType) {
+      const blob = new Blob([content], { type: mimeType + ';charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Modal controls
+    function openReadmeModal() { document.getElementById('readme-modal').classList.remove('hidden'); }
+    function closeReadmeModal() { document.getElementById('readme-modal').classList.add('hidden'); }
+    function openConsolidatorModal() { document.getElementById('consolidator-modal').classList.remove('hidden'); }
+    function closeConsolidatorModal() { document.getElementById('consolidator-modal').classList.add('hidden'); }
+
+    function switchConsolidatorTab(tab) {
+      if (tab === 'pdf') {
+        document.getElementById('consolidator-tab-pdf').classList.remove('hidden');
+        document.getElementById('consolidator-tab-text').classList.add('hidden');
+        document.getElementById('tab-btn-pdf').className = 'pb-2.5 px-3.5 font-bold text-xs border-b-2 border-orange-600 text-orange-600';
+        document.getElementById('tab-btn-text').className = 'pb-2.5 px-3.5 font-bold text-xs border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+      } else {
+        document.getElementById('consolidator-tab-pdf').classList.add('hidden');
+        document.getElementById('consolidator-tab-text').classList.remove('hidden');
+        document.getElementById('tab-btn-text').className = 'pb-2.5 px-3.5 font-bold text-xs border-b-2 border-orange-600 text-orange-600';
+        document.getElementById('tab-btn-pdf').className = 'pb-2.5 px-3.5 font-bold text-xs border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+      }
+    }
+
+    // Consolidator processing
+    async function handleReportFilesUploaded(files) {
+      if (!files || files.length === 0) return;
+      showToast('Processing ' + files.length + ' report file(s)...');
+
+      for (const file of Array.from(files)) {
+        let text = '';
+        const ext = file.name.split('.').pop().toLowerCase();
+        let callerName = file.name.replace(/\.[^/.]+$/, '').replace(/^(report|telecaller)_/i, '').replace(/[_-]/g, ' ');
+
+        if (ext === 'pdf') {
+          text = await extractPdfText(file);
+        } else {
+          text = await file.text();
+        }
+
+        const entries = parseReportTextToEntries(text, callerName, file.name);
+        uploadedReportFiles.push({ file: file, name: file.name, caller: callerName, count: entries.length, entries: entries });
+      }
+
+      renderConsolidatorFiles();
+      recalculateConsolidated();
+      showToast('Report files parsed successfully!');
+    }
+
+    async function extractPdfText(file) {
+      if (!window.pdfjsLib) return '';
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
+      let fullText = '';
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const textContent = await page.getTextContent();
+        let lastY = null;
+        let pageText = '';
+        for (const item of textContent.items) {
+          if (item.str) {
+            const currentY = item.transform ? Math.round(item.transform[5]) : null;
+            if (lastY !== null && currentY !== null && Math.abs(currentY - lastY) > 3) {
+              pageText += '\n';
+            } else if (pageText.length > 0 && !pageText.endsWith('\n') && !pageText.endsWith(' ')) {
+              pageText += ' ';
+            }
+            pageText += item.str;
+            lastY = currentY;
+          }
+        }
+        fullText += pageText + '\n';
+      }
+      return fullText;
+    }
+
+    function parseTextFeeder() {
+      const text = document.getElementById('consolidator-text-input').value;
+      if (!text.trim()) {
+        showToast('Please paste some report text first');
+        return;
+      }
+      const entries = parseReportTextToEntries(text, 'Telecaller', 'Pasted');
+      consolidatedEntries = entries;
+      renderConsolidatedOutput();
+      showToast('Pasted text parsed: ' + entries.length + ' contacts found');
+    }
+
+    function parseReportTextToEntries(rawText, caller, sourceName) {
+      if (!rawText) return [];
+      const lines = rawText.split(/\r?\n/);
+      const parsed = [];
+      let currentStatus = 'pending';
+      let currentCaller = caller || 'General';
+
+      const statusMap = {
+        'yes': 'yes', 'doubt': 'doubt', 'call again': 'call_again', 'again': 'call_again',
+        'leave': 'leave_it', 'leave it': 'leave_it', 'no': 'no', 'custom': 'custom', 'pending': 'pending'
+      };
+
+      for (const line of lines) {
+        const l = line.trim();
+        if (!l) continue;
+        const low = l.toLowerCase();
+
+        // Check for sections
+        for (const [k, v] of Object.entries(statusMap)) {
+          if (low.includes(k) && (low.includes('list') || low.includes('*') || low.includes('total'))) {
+            currentStatus = v;
+            break;
+          }
+        }
+
+        if (low.includes('telecaller') || low.includes('caller:')) {
+          const parts = l.split(/[:–-]/);
+          if (parts.length > 1 && parts[1].trim()) {
+            currentCaller = parts[1].replace(/[*_#]/g, '').trim();
+          }
+        }
+
+        const phoneMatch = l.match(/(?:\+?\d{1,3}[-.\s]?)?\(?\d{3,4}\)?[-.\s]?\d{3,4}[-.\s]?\d{3,9}/);
+        if (phoneMatch) {
+          const phone = phoneMatch[0].trim();
+          let rem = l.replace(phone, '').trim();
+          let sn = '';
+          const snMatch = rem.match(/^(?:#|\[|\()?(\d+)(?:\.|\)|\]|\s|-)+/);
+          if (snMatch) {
+            sn = snMatch[1];
+            rem = rem.replace(snMatch[0], '').trim();
+          }
+          let customRemark = '';
+          const bracketMatch = rem.match(/\[([^\]]+)\]/);
+          if (bracketMatch) {
+            customRemark = bracketMatch[1];
+            rem = rem.replace(bracketMatch[0], '').trim();
+          }
+          const name = rem.replace(/^[-–:.s]+|[-–:.s]+$/g, '').trim() || 'Contact';
+
+          parsed.push({
+            id: 'c_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
+            serialNo: sn,
+            name: name,
+            phone: phone,
+            status: currentStatus,
+            customRemark: customRemark,
+            caller: currentCaller
+          });
+        }
+      }
+      return parsed;
+    }
+
+    function renderConsolidatorFiles() {
+      const container = document.getElementById('uploaded-files-list');
+      container.innerHTML = '';
+      uploadedReportFiles.forEach((f, idx) => {
+        const div = document.createElement('div');
+        div.className = 'bg-white p-2.5 rounded-xl border border-slate-200 flex items-center justify-between text-xs';
+        div.innerHTML = `
+          <div class="truncate flex-1">
+            <p class="font-bold text-slate-800 truncate">${escapeHtml(f.name)}</p>
+            <p class="text-[11px] text-slate-500">Caller: <strong>${escapeHtml(f.caller)}</strong> | ${f.count} contacts</p>
+          </div>
+          <button type="button" onclick="removeReportFile(${idx})" class="text-slate-400 hover:text-rose-600 p-1">✕</button>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function removeReportFile(idx) {
+      uploadedReportFiles.splice(idx, 1);
+      renderConsolidatorFiles();
+      recalculateConsolidated();
+    }
+
+    function recalculateConsolidated() {
+      const all = [];
+      uploadedReportFiles.forEach(f => all.push(...f.entries));
+      consolidatedEntries = all;
+      renderConsolidatedOutput();
+    }
+
+    function renderConsolidatedOutput() {
+      const box = document.getElementById('master-results-box');
+      if (consolidatedEntries.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      document.getElementById('master-total-count').textContent = consolidatedEntries.length;
+
+      const counts = { yes: 0, doubt: 0, call_again: 0, leave_it: 0, no: 0, custom: 0, pending: 0 };
+      consolidatedEntries.forEach(e => {
+        if (counts[e.status] !== undefined) counts[e.status]++;
+        else counts.pending++;
+      });
+
+      const metricCards = document.getElementById('master-metric-cards');
+      metricCards.innerHTML = `
+        <div class="p-2 rounded-xl bg-green-100 text-green-900"><div class="text-base font-extrabold">${counts.yes}</div><div class="text-[10px] uppercase">Yes</div></div>
+        <div class="p-2 rounded-xl bg-emerald-100 text-emerald-900"><div class="text-base font-extrabold">${counts.doubt}</div><div class="text-[10px] uppercase">Doubt</div></div>
+        <div class="p-2 rounded-xl bg-sky-100 text-sky-900"><div class="text-base font-extrabold">${counts.call_again}</div><div class="text-[10px] uppercase">Again</div></div>
+        <div class="p-2 rounded-xl bg-rose-100 text-rose-900"><div class="text-base font-extrabold">${counts.leave_it}</div><div class="text-[10px] uppercase">Leave</div></div>
+        <div class="p-2 rounded-xl bg-red-100 text-red-900"><div class="text-base font-extrabold">${counts.no}</div><div class="text-[10px] uppercase">No</div></div>
+        <div class="p-2 rounded-xl bg-indigo-100 text-indigo-900"><div class="text-base font-extrabold">${counts.custom}</div><div class="text-[10px] uppercase">Custom</div></div>
+        <div class="p-2 rounded-xl bg-slate-200 text-slate-900"><div class="text-base font-extrabold">${counts.pending}</div><div class="text-[10px] uppercase">Pending</div></div>
+      `;
+
+      const tbody = document.getElementById('master-tbody');
+      tbody.innerHTML = '';
+      consolidatedEntries.forEach((e, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="p-2 text-center text-slate-500 font-mono font-bold">${e.serialNo || (idx + 1)}</td>
+          <td class="p-2 font-bold text-slate-900">${escapeHtml(e.name)}</td>
+          <td class="p-2 text-slate-600 font-mono">${escapeHtml(e.phone)}</td>
+          <td class="p-2"><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 uppercase">${escapeHtml(e.customRemark || e.status)}</span></td>
+          <td class="p-2 font-semibold text-slate-700">${escapeHtml(e.caller)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function loadConsolidatorSample() {
+      const sample = "Telecaller: Priya Sharma\n*YES LIST (Total: 3 Members)*\n1. Rajesh Verma [Confirmed visit] - 9876543210\n2. Sneha Reddy [Interested in 3BHK] - 9845123670\n3. Rajesh Gupta - 9876123450\n\nTelecaller: Rahul Kumar\n*YES LIST (Total: 2 Members)*\n1. Amit Sharma - 9765432109\n2. Ananya Sen - 9123456780";
+      document.getElementById('consolidator-text-input').value = sample;
+      switchConsolidatorTab('text');
+      parseTextFeeder();
+    }
+
+    function clearConsolidatorData() {
+      uploadedReportFiles = [];
+      consolidatedEntries = [];
+      document.getElementById('consolidator-text-input').value = '';
+      renderConsolidatorFiles();
+      renderConsolidatedOutput();
+      showToast('Consolidator data cleared');
+    }
+
+    function downloadMasterPdf() {
+      if (consolidatedEntries.length === 0) return;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      const title = document.getElementById('master-report-title').value.trim() || 'Master Telecalling Report';
+      
+      doc.setFillColor(15, 23, 42);
+      doc.rect(0, 0, 210, 22, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(13);
+      doc.setFont('helvetica', 'bold');
+      doc.text(title, 105, 11, { align: 'center' });
+      doc.setFontSize(8.5);
+      doc.text('Total Contacts: ' + consolidatedEntries.length + '  |  Generated: ' + new Date().toLocaleDateString(), 105, 17, { align: 'center' });
+
+      const rows = consolidatedEntries.map((e, i) => [
+        String(e.serialNo || i + 1),
+        e.name,
+        e.customRemark || e.status.toUpperCase(),
+        e.phone,
+        e.caller
+      ]);
+
+      doc.autoTable({
+        startY: 28,
+        head: [['S.No', 'Contact Name', 'Status / Remarks', 'Phone Number', 'Telecaller']],
+        body: rows,
+        theme: 'grid',
+        headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold' }
+      });
+
+      doc.save((title.toLowerCase().replace(/[^a-z0-9]/g, '_')) + '.pdf');
+      showToast('Master PDF downloaded!');
+    }
+
+    function shareMasterWhatsApp() {
+      if (consolidatedEntries.length === 0) return;
+      let text = '📊 *Master Telecalling Summary Report*\n📅 Date: ' + new Date().toLocaleDateString() + '\nTotal Contacts: ' + consolidatedEntries.length + '\n━━━━━━━━━━━━━━━\n\n';
+      consolidatedEntries.forEach((e, i) => {
+        text += (e.serialNo || (i + 1)) + '. ' + e.name + ' [' + (e.customRemark || e.status) + '] - ' + e.phone + ' (' + e.caller + ')\n';
+      });
+      window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank');
+    }
+
+    // Embed HTML Dialer Template Builder
+    function buildDialerHtml(config) {
+      const fn = function generateStandaloneDialerHtml(options) {
+  const title = options.title?.trim() || "";
+  const showPhoneCol = options.showPhoneColumn ?? false;
+  const waImageBase64 = options.whatsappImageBase64 || "";
+  const waImageName = options.whatsappImageName || "image.jpg";
+  const waMessageTemplate = options.whatsappMessageTemplate || "";
+  const waPrefix = options.waPrefix !== void 0 ? options.waPrefix : "Namaste";
+  const waSuffix = options.waSuffix !== void 0 ? options.waSuffix : "Garu";
+  const rawPassword = options.password ? options.password.trim() : "";
+  const isProtected = Boolean(rawPassword);
+  const hasWaContent = Boolean(waMessageTemplate.trim() || waImageBase64.trim());
+  const defaultPromptWaAfterCall = options.promptWaAfterCall !== void 0 ? options.promptWaAfterCall : hasWaContent;
+  const defaultPromptCallAfterWa = options.promptCallAfterWa !== void 0 ? options.promptCallAfterWa : true;
+  const rawLeads = options.leads || [];
+  const validLeads = rawLeads.filter(
+    (l) => l.name && l.name.trim() || l.phone && l.phone.trim() || l.serialNo && l.serialNo.trim()
+  );
+  const leadsToEmbed = (validLeads.length > 0 ? validLeads : rawLeads).map((l, idx) => ({
+    id: l.id || `lead_${idx + 1}`,
+    serialNo: l.serialNo !== void 0 && l.serialNo !== "" ? l.serialNo : String(idx + 1),
+    name: l.name || "",
+    phone: l.phone || "",
+    status: l.status || "pending",
+    customStatus: l.customStatus || "",
+    notes: l.notes || "",
+    callCount: l.callCount || 0
+  }));
+  const buildId = `${Date.now()}_${Math.random().toString(36).substr(2, 8)}`;
+  const leadsJson = JSON.stringify(leadsToEmbed);
+  const waMessageJson = JSON.stringify(waMessageTemplate);
+  const waPrefixJson = JSON.stringify(waPrefix);
+  const waSuffixJson = JSON.stringify(waSuffix);
+  const passwordJson = JSON.stringify(rawPassword);
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>${escapeHtml(title || "Easy Dialer Tool")}</title>
+  <!-- jsPDF & autoTable for Direct in-browser Summary PDF generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"><\/script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --orange-dialer: #ea580c;
+      --green-yes: #15803d;
+      --green-doubt: #16a34a;
+      --doubt-bg: #dcfce7;
+      --doubt-tick: #22c55e;
+      --red-no: #dc2626;
+      --red-leave: #ef4444;
+      --primary: #2563eb;
+      --custom-purple: #4f46e5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.3;
+      padding: 6px;
+      font-size: 15px;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Top Centered Heading */
+    .campaign-heading-banner {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+    }
+    .campaign-heading-banner h1 {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+    }
+    .campaign-heading-banner p {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    /* Stats & Quick Actions Bar */
+    .top-actions-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #ffffff;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .stats-chips {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .chip {
+      padding: 3px 8px;
+      border-radius: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .chip-yes { background: #dcfce7; color: #166534; }
+    .chip-doubt { background: #ecfdf5; color: #065f46; }
+    .chip-again { background: #e0f2fe; color: #0369a1; }
+    .chip-leave { background: #fee2e2; color: #991b1b; }
+    .chip-no { background: #fef2f2; color: #b91c1c; }
+    .chip-custom { background: #ede9fe; color: #5b21b6; }
+    .chip-pending { background: #f1f5f9; color: #475569; }
+
+    .action-buttons {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.15s;
+    }
+    .btn:active {
+      transform: scale(0.96);
+    }
+    .btn-pdf { background: #059669; color: #fff; }
+    .btn-wa { background: #25d366; color: #fff; }
+    .btn-settings { background: #4f46e5; color: #fff; }
+    .btn-add { background: #ea580c; color: #fff; }
+    .btn-lock { background: #be123c; color: #fff; }
+
+    /* Feeder Badges Information Strip */
+    .feeder-badges-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      background: #f8fafc;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      font-size: 11px;
+    }
+    .f-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #ffffff;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      font-weight: 600;
+    }
+    .f-badge-green { background: #f0fdf4; border-color: #86efac; color: #166534; }
+    .f-badge-purple { background: #faf5ff; border-color: #d8b4fe; color: #6b21a8; }
+    .f-badge-orange { background: #fff7ed; border-color: #fdba74; color: #9a3412; }
+    .f-badge-rose { background: #fff1f2; border-color: #fecdd3; color: #9f1239; }
+
+    /* Follow-up Prompts Toggle Ribbon */
+    .prompts-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #f1f5f9;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      font-size: 11.5px;
+    }
+    .prompt-toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      font-weight: 700;
+      color: #334155;
+      user-select: none;
+    }
+    .prompt-toggle-label input {
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+      accent-color: #ea580c;
+    }
+
+    /* Settings Modal Specifics */
+    .settings-group {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      text-align: left;
+    }
+    .settings-group-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #1e293b;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .settings-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 3px;
+    }
+    .settings-input, .settings-textarea {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 12.5px;
+      outline: none;
+      background: #ffffff;
+      transition: border-color 0.15s;
+    }
+    .settings-input:focus, .settings-textarea:focus {
+      border-color: #4f46e5;
+    }
+    .token-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .token-chip {
+      background: #e0e7ff;
+      color: #3730a3;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+    }
+    .token-chip:hover {
+      background: #c7d2fe;
+    }
+
+    /* Calling Table */
+    .table-container {
+      background: #ffffff;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    th {
+      background: #1e293b;
+      color: #ffffff;
+      padding: 10px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    td {
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+    tr:nth-child(even) td {
+      background: #fbfcfe;
+    }
+    tr.row-called td {
+      opacity: 0.95;
+    }
+
+    .col-sn {
+      width: 36px;
+      text-align: center;
+      font-weight: 700;
+      color: #64748b;
+      font-size: 13px;
+    }
+    .col-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .col-phone {
+      font-size: 13px;
+      font-weight: 600;
+      color: #475569;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .col-call {
+      width: 50px;
+      text-align: center;
+    }
+    .col-wa {
+      width: 50px;
+      text-align: center;
+    }
+    .col-attach {
+      width: 50px;
+      text-align: center;
+    }
+    .col-status {
+      width: 90px;
+      text-align: center;
+    }
+
+    /* Big Dial Button with States */
+    .dial-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 18px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.12);
+      transition: transform 0.1s active;
+    }
+    .dial-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Action Buttons Styles */
+    .dial-orange { background: #ea580c; color: #ffffff; }
+    .dial-again { background: #22c55e; color: #ffffff; }
+    .tick-yes { background: #15803d; color: #ffffff; }
+    .tick-doubt { background: #bbf7d0; color: #15803d; border: 2px solid #86efac; }
+    .tick-leave { background: #fee2e2; color: #dc2626; border: 2px solid #fca5a5; }
+    .tick-no { background: #dc2626; color: #ffffff; }
+    .tick-custom { background: #4f46e5; color: #ffffff; }
+
+    /* WhatsApp Button */
+    .wa-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #25d366;
+      color: #ffffff;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 20px;
+      box-shadow: 0 2px 4px rgba(37, 211, 102, 0.3);
+      transition: transform 0.1s active;
+    }
+    .wa-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Attachment Share Button (paperclip) - only shown when a flyer/image/PDF is attached */
+    .attach-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #f59e0b;
+      color: #ffffff;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 18px;
+      box-shadow: 0 2px 4px rgba(245, 158, 11, 0.3);
+      transition: transform 0.1s active;
+    }
+    .attach-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Status Label in row */
+    .status-badge {
+      display: inline-block;
+      padding: 4px 6px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      max-width: 85px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .badge-pending { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; }
+    .badge-yes { background: #15803d; color: #ffffff; }
+    .badge-doubt { background: #bbf7d0; color: #064e3b; }
+    .badge-call_again { background: #22c55e; color: #ffffff; }
+    .badge-leave_it { background: #fee2e2; color: #991b1b; }
+    .badge-no { background: #dc2626; color: #ffffff; }
+    .badge-custom { background: #4f46e5; color: #ffffff; }
+
+    /* Modals */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(2px);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-overlay.active {
+      display: flex;
+    }
+    .modal-card {
+      background: #ffffff;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 380px;
+      padding: 18px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+      text-align: center;
+      animation: popIn 0.18s ease-out;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    @keyframes popIn {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .modal-subtitle {
+      font-size: 13px;
+      color: #64748b;
+      margin-top: 3px;
+      margin-bottom: 12px;
+    }
+
+    .outcome-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .outcome-btn {
+      padding: 10px 6px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .outcome-btn-yes { background: #15803d; color: #fff; grid-column: span 2; font-size: 15px; }
+    .outcome-btn-doubt { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .outcome-btn-again { background: #e0f2fe; color: #0284c7; border-color: #7dd3fc; }
+    .outcome-btn-leave { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+    .outcome-btn-no { background: #dc2626; color: #fff; }
+    .outcome-btn-custom { background: #ede9fe; color: #4338ca; border-color: #c7d2fe; grid-column: span 2; }
+    
+    .custom-input-box {
+      margin-top: 10px;
+      text-align: left;
+    }
+    .custom-input-box input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1.5px solid #6366f1;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .modal-close-btn {
+      margin-top: 12px;
+      background: #f1f5f9;
+      color: #475569;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .modal-next-actions {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+    }
+    .modal-next-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .modal-next-btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .modal-next-btn {
+      padding: 9px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      text-decoration: none;
+    }
+    .modal-next-call {
+      background: #ea580c;
+      color: #ffffff;
+    }
+    .modal-next-wa {
+      background: #16a34a;
+      color: #ffffff;
+    }
+
+    /* Report Config Modal Checkboxes */
+    .filter-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      background: #f8fafc;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      border: 1px solid #e2e8f0;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    /* Password Protection Screen */
+    .lock-screen-overlay {
+      position: fixed;
+      inset: 0;
+      background: #0f172a;
+      z-index: 99999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .lock-card {
+      background: #ffffff;
+      max-width: 360px;
+      width: 100%;
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+    }
+    .lock-icon {
+      width: 48px;
+      height: 48px;
+      background: #fff1f2;
+      color: #e11d48;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      margin: 0 auto 12px;
+    }
+    .lock-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      font-size: 15px;
+      text-align: center;
+      margin: 14px 0 10px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .lock-input:focus {
+      border-color: #ea580c;
+    }
+    .lock-btn {
+      width: 100%;
+      padding: 12px;
+      background: #ea580c;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(234, 88, 12, 0.3);
+    }
+    .lock-btn:active {
+      transform: scale(0.98);
+    }
+    .lock-error {
+      color: #e11d48;
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 8px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Optional Password Lock Screen -->
+  ${isProtected ? `<div class="lock-screen-overlay" id="passwordLockOverlay">
+    <div class="lock-card">
+      <div class="lock-icon">🔒</div>
+      <h2 style="font-size:18px;font-weight:800;color:#0f172a;">Password Protected</h2>
+      <p style="font-size:12.5px;color:#64748b;margin-top:4px;">
+        This telecalling dialer sheet is secured with a password.
+      </p>
+      
+      <form onsubmit="handlePasswordSubmit(event); return false;">
+        <div style="position:relative;margin:14px 0 10px;">
+          <input 
+            type="password" 
+            id="unlockPasswordInput" 
+            class="lock-input" 
+            placeholder="Enter password or PIN" 
+            autocomplete="current-password"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();handlePasswordSubmit(event);}"
+            style="margin:0;padding-right:42px;"
+            autofocus 
+          />
+          <button 
+            type="button" 
+            id="toggleShowPassBtn" 
+            onclick="toggleLockPasswordVisibility()" 
+            style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;color:#64748b;padding:4px;"
+            title="Show / Hide Password"
+          >
+            👁
+          </button>
+        </div>
+        <button type="button" onclick="handlePasswordSubmit(event)" class="lock-btn">
+          🔓 Unlock Calling Sheet
+        </button>
+      </form>
+      <div class="lock-error" id="lockErrorMessage">Incorrect password. Please try again.</div>
+      <p style="font-size:10.5px;color:#94a3b8;margin-top:14px;">
+        ✓ Saved automatically in this browser once unlocked.
+      </p>
+    </div>
+  </div>` : ""}
+
+  <div class="container" id="mainAppContainer" ${isProtected ? 'style="display:none;"' : ""}>
+    ${title ? `<div class="campaign-heading-banner">
+            <h1>${escapeHtml(title)}</h1>
+            <p>Easy Dialer Tool - Daily Calling Sheet</p>
+          </div>` : ""}
+
+    <!-- Top Action & Tools Bar -->
+    <div class="top-actions-bar">
+      <div class="stats-chips" id="statsChips">
+        <span class="chip chip-yes" id="statYes">Yes: 0</span>
+        <span class="chip chip-doubt" id="statDoubt">Doubt: 0</span>
+        <span class="chip chip-again" id="statAgain">Again: 0</span>
+        <span class="chip chip-leave" id="statLeave">Leave: 0</span>
+        <span class="chip chip-no" id="statNo">No: 0</span>
+        <span class="chip chip-custom" id="statCustom">Custom: 0</span>
+      </div>
+      <div class="action-buttons">
+        <button type="button" class="btn btn-add" onclick="openAddContactModal()" title="Add a new lead to this sheet">
+          ➕ Add Lead
+        </button>
+        <button type="button" class="btn btn-settings" onclick="openSheetSettingsModal()" title="Customize Name Prefix/Suffix, WhatsApp Template, Attachment, Password & Options">
+          ⚙️ Options
+        </button>
+        <button type="button" class="btn btn-lock" id="quickLockBtn" onclick="manuallyLockSheet()" title="Lock sheet with PIN / Password">
+          🔒 Lock
+        </button>
+        <button type="button" class="btn btn-pdf" onclick="openReportModal('pdf')">
+          📄 PDF
+        </button>
+        <button type="button" class="btn btn-wa" onclick="openReportModal('wa')">
+          💬 WhatsApp
+        </button>
+      </div>
+    </div>
+
+    <!-- Feeder & Options Live Status Ribbon -->
+    <div class="feeder-badges-bar" id="feederBadgesBar">
+      <span class="f-badge f-badge-purple" id="badgeGreeting" title="Active Name Prefix & Suffix">
+        🏷️ <b>Greeting:</b> <span id="badgeGreetingText">${escapeHtml(waPrefix || "Namaste")} [Name] ${escapeHtml(waSuffix || "Garu")}</span>
+      </span>
+      <span class="f-badge f-badge-green" id="badgeTemplate" title="WhatsApp Message Template">
+        💬 <b>Template:</b> <span id="badgeTemplateText">${waMessageTemplate ? "Active" : "Default"}</span>
+      </span>
+      <span class="f-badge f-badge-orange" id="badgeAttachment" title="Uploaded Flyer / PDF / Attachment">
+        📎 <b>Attachment:</b> <span id="badgeAttachmentText">${waImageBase64 ? escapeHtml(waImageName) : "None"}</span>
+      </span>
+      <span class="f-badge f-badge-rose" id="badgeSecurity" title="PIN / Password Security">
+        🔒 <b>PIN:</b> <span id="badgeSecurityText">${isProtected ? "Protected" : "None"}</span>
+      </span>
+    </div>
+
+    <!-- Follow-up Prompt Configuration Checkboxes -->
+    <div class="prompts-bar">
+      <label class="prompt-toggle-label" title="Show follow-up popup to send WhatsApp after recording call status">
+        <input type="checkbox" id="togglePromptWaAfterCall" ${defaultPromptWaAfterCall ? "checked" : ""} onchange="savePromptPreferences()" />
+        <span>💬 Prompt WhatsApp after call</span>
+      </label>
+      <label class="prompt-toggle-label" title="Show follow-up popup to call after tapping WhatsApp">
+        <input type="checkbox" id="togglePromptCallAfterWa" ${defaultPromptCallAfterWa ? "checked" : ""} onchange="savePromptPreferences()" />
+        <span>📞 Prompt Call after WhatsApp</span>
+      </label>
+      <label class="prompt-toggle-label" title="On PC/laptop, reuse the same WhatsApp Web tab instead of opening a new one each time">
+        <input type="checkbox" id="togglePcMode" onchange="savePromptPreferences()" />
+        <span>🖥️ Using on PC</span>
+      </label>
+    </div>
+
+    <!-- Calling Table -->
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr id="tableHeaderRow">
+            <th class="col-sn">SN</th>
+            <th class="col-name">Contact Name</th>
+            <th class="col-phone" id="thPhoneCol" style="${showPhoneCol ? "" : "display:none;"}">Phone</th>
+            <th class="col-call">Call</th>
+            <th class="col-wa">WA</th>
+            <th class="col-status">Status</th>
+          </tr>
+        </thead>
+        <tbody id="leadTableBody">
+          <!-- Populated by JS -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Settings & Feeder Options Modal -->
+  <div class="modal-overlay" id="sheetSettingsModal">
+    <div class="modal-card" style="max-width:440px;text-align:left;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div class="modal-title" style="font-size:16px;">⚙️ Feeder & Sheet Options</div>
+        <button type="button" onclick="closeSheetSettingsModal()" style="border:none;background:transparent;font-size:18px;cursor:pointer;color:#64748b;">✕</button>
+      </div>
+
+      <!-- Section 1: Name Prefix & Suffix Feeder -->
+      <div class="settings-group">
+        <div class="settings-group-title">🏷️ Respectful Name Prefix & Suffix</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div>
+            <label class="settings-label">Prefix (e.g. Namaste / Dear):</label>
+            <input type="text" id="settingsWaPrefixInput" class="settings-input" placeholder="Namaste" oninput="updateSettingsGreetingPreview()" />
+          </div>
+          <div>
+            <label class="settings-label">Suffix (e.g. Garu / Ji / Sir):</label>
+            <input type="text" id="settingsWaSuffixInput" class="settings-input" placeholder="Garu" oninput="updateSettingsGreetingPreview()" />
+          </div>
+        </div>
+        <div style="margin-top:6px;font-size:11px;color:#4338ca;background:#eef2ff;padding:5px 8px;border-radius:6px;font-weight:600;">
+          Preview: <span id="settingsGreetingPreviewText" style="font-weight:800;color:#312e81;">Namaste [Name] Garu,</span>
+        </div>
+      </div>
+
+      <!-- Section 2: WhatsApp Message Template -->
+      <div class="settings-group">
+        <div class="settings-group-title">💬 WhatsApp Message Template</div>
+        <textarea id="settingsWaTemplateInput" class="settings-textarea" rows="2" placeholder="e.g. Hello {name}, greetings! Here is the info regarding your enquiry."></textarea>
+        <div class="token-chips">
+          <span class="token-chip" onclick="insertTemplateToken('{name}')" title="Insert Contact Name">+ {name}</span>
+          <span class="token-chip" onclick="insertTemplateToken('{respectful_name}')" title="Insert Full Respectful Name">+ {respectful_name}</span>
+          <span class="token-chip" onclick="insertTemplateToken('{prefix}')" title="Insert Prefix">+ {prefix}</span>
+          <span class="token-chip" onclick="insertTemplateToken('{suffix}')" title="Insert Suffix">+ {suffix}</span>
+          <span class="token-chip" onclick="insertTemplateToken('{phone}')" title="Insert Phone Number">+ {phone}</span>
+        </div>
+      </div>
+
+      <!-- Section 3: Attachment Feeder (PDF, TXT, Image, Docs) -->
+      <div class="settings-group">
+        <div class="settings-group-title">📎 Attachment Feeder (PDF / TXT / Image)</div>
+        <div id="settingsAttachmentPreview" style="font-size:11.5px;color:#1e293b;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;background:#ffffff;padding:6px 8px;border-radius:6px;border:1px solid #cbd5e1;">
+          <span id="settingsAttachmentNameText" style="font-weight:700;truncate;max-width:240px;">No attachment</span>
+          <button type="button" id="settingsRemoveAttachmentBtn" onclick="removeSettingsAttachment()" style="border:none;background:#fee2e2;color:#dc2626;font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:4px;cursor:pointer;display:none;">Remove</button>
+        </div>
+        <input type="file" id="settingsAttachmentFileInput" accept="image/*,application/pdf,.pdf,text/plain,.txt,.doc,.docx,.csv,.xls,.xlsx" onchange="handleSettingsAttachmentUpload(event)" style="font-size:11px;width:100%;" />
+      </div>
+
+      <!-- Section 4: Password & Security -->
+      <div class="settings-group">
+        <div class="settings-group-title">🔒 Password / PIN Security</div>
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11.5px;font-weight:700;color:#1e293b;margin-bottom:6px;">
+          <input type="checkbox" id="settingsPasswordEnabled" onchange="toggleSettingsPasswordFields()" />
+          <span>Protect calling sheet with Password / PIN</span>
+        </label>
+        <div id="settingsPasswordBox" style="display:none;margin-top:6px;">
+          <label class="settings-label">Set Access PIN / Password:</label>
+          <input type="text" id="settingsPasswordInput" class="settings-input" placeholder="e.g. 4589 or CallTeam2026" />
+        </div>
+      </div>
+
+      <!-- Section 5: Display Preferences -->
+      <div class="settings-group">
+        <div class="settings-group-title">📱 Display & Follow-up Preferences</div>
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11.5px;font-weight:700;color:#1e293b;margin-bottom:4px;">
+          <input type="checkbox" id="settingsShowPhoneCol" />
+          <span>Show Phone Number column in calling table</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11.5px;font-weight:700;color:#1e293b;margin-bottom:4px;">
+          <input type="checkbox" id="settingsPromptWa" />
+          <span>Prompt WhatsApp popup after call</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11.5px;font-weight:700;color:#1e293b;">
+          <input type="checkbox" id="settingsPromptCall" />
+          <span>Prompt Call popup after WhatsApp</span>
+        </label>
+      </div>
+
+      <!-- Section 6: Data Actions -->
+      <div style="display:flex;gap:6px;margin-bottom:12px;">
+        <button type="button" class="btn btn-pdf" style="flex:1;background:#be123c;padding:8px;font-size:11px;" onclick="resetAllCallRecords()">
+          🔄 Reset Call Marks
+        </button>
+        <button type="button" class="btn btn-pdf" style="flex:1;background:#334155;padding:8px;font-size:11px;" onclick="exportStateBackupJson()">
+          📥 Export Backup JSON
+        </button>
+      </div>
+
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-pdf" style="flex:1;padding:10px;font-size:13px;background:#4f46e5;" onclick="saveSheetSettings()">
+          💾 Save & Apply Settings
+        </button>
+        <button type="button" class="modal-close-btn" style="width:auto;margin-top:0;padding:10px 14px;" onclick="closeSheetSettingsModal()">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add New Contact Modal -->
+  <div class="modal-overlay" id="addContactModal">
+    <div class="modal-card" style="max-width:360px;text-align:left;">
+      <div class="modal-title" style="font-size:16px;margin-bottom:12px;">➕ Add Contact to Sheet</div>
+      
+      <div style="margin-bottom:8px;">
+        <label class="settings-label">Serial Number (S.No):</label>
+        <input type="text" id="newLeadSnInput" class="settings-input" placeholder="e.g. 25" />
+      </div>
+
+      <div style="margin-bottom:8px;">
+        <label class="settings-label">Contact Name:</label>
+        <input type="text" id="newLeadNameInput" class="settings-input" placeholder="e.g. Ramesh Kumar" />
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label class="settings-label">Phone Number:</label>
+        <input type="text" id="newLeadPhoneInput" class="settings-input" placeholder="e.g. 9876543210" />
+      </div>
+
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-pdf" style="flex:1;padding:10px;background:#ea580c;" onclick="saveNewContact()">
+          Save Contact
+        </button>
+        <button type="button" class="modal-close-btn" style="width:auto;margin-top:0;padding:10px 14px;" onclick="closeAddContactModal()">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Selection Popup Modal -->
+  <div class="modal-overlay" id="outcomeModal">
+    <div class="modal-card">
+      <div class="modal-title" id="modalContactName">Contact Name</div>
+      <div class="modal-subtitle" id="modalContactPhone">Select Call Outcome:</div>
+
+      <div class="outcome-options">
+        <button type="button" class="outcome-btn outcome-btn-yes" onclick="selectOutcome('yes')">
+          <span>✔ Yes</span>
+          <span style="font-size:11px;font-weight:normal;opacity:0.9;">Interested / Converted</span>
+        </button>
+        <button type="button" class="outcome-btn outcome-btn-doubt" onclick="selectOutcome('doubt')">
+          <span>❔ Doubt</span>
+          <span style="font-size:10px;font-weight:normal;">Thinking / Inquiry</span>
+        </button>
+        <button type="button" class="outcome-btn outcome-btn-again" onclick="selectOutcome('call_again')">
+          <span>📞 Call Again</span>
+          <span style="font-size:10px;font-weight:normal;">Busy / Ringing</span>
+        </button>
+        <button type="button" class="outcome-btn outcome-btn-leave" onclick="selectOutcome('leave_it')">
+          <span>🚫 Leave</span>
+          <span style="font-size:10px;font-weight:normal;">Wrong No / Skip</span>
+        </button>
+        <button type="button" class="outcome-btn outcome-btn-no" onclick="selectOutcome('no')">
+          <span>✖ No</span>
+          <span style="font-size:10px;font-weight:normal;">Not Interested</span>
+        </button>
+        <button type="button" class="outcome-btn outcome-btn-custom" onclick="showCustomInput()">
+          <span>✏ Custom Status / Remarks</span>
+          <span style="font-size:10px;font-weight:normal;">Type manual reason or notes</span>
+        </button>
+      </div>
+
+      <div id="customInputContainer" class="custom-input-box" style="display:none;">
+        <label style="font-size:11px;font-weight:bold;color:#4f46e5;display:block;margin-bottom:3px;">Enter Custom Reason / Status:</label>
+        <input type="text" id="customStatusText" placeholder="e.g. Asked to call on Monday, Shifted, etc." />
+        <button type="button" class="btn btn-pdf" style="width:100%;margin-top:6px;background:#4f46e5;" onclick="saveCustomOutcome()">Save Custom Status</button>
+      </div>
+
+      <!-- Quick Action for Current / Next Contact -->
+      <div class="modal-next-actions" id="modalNextActionsContainer" style="display:none;">
+        <div class="modal-next-title" id="modalNextLeadLabel">Next Contact:</div>
+        <div class="modal-next-btn-group">
+          <button type="button" class="modal-next-btn modal-next-call" id="modalDialNextBtn" onclick="dialNextLeadFromModal()">
+            📞 Dial Next
+          </button>
+          <button type="button" class="modal-next-btn modal-next-wa" id="modalWaNextBtn" onclick="waNextLeadFromModal()">
+            💬 WA Next
+          </button>
+        </div>
+      </div>
+
+      <button type="button" class="modal-close-btn" onclick="closeOutcomeModal()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Follow-up Modal 1: After Call -> Send WhatsApp? -->
+  <div class="modal-overlay" id="callFollowUpModal">
+    <div class="modal-card">
+      <div style="font-size:32px;margin-bottom:6px;">💬</div>
+      <div class="modal-title" id="callFollowUpTitle">You just called Bob</div>
+      <p class="modal-subtitle" id="callFollowUpSub">Would you also like to send a WhatsApp message to Bob?</p>
+      
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;">
+        <button type="button" class="btn btn-wa" style="padding:12px;font-size:14px;border-radius:10px;justify-content:center;" onclick="executeCallFollowUpWhatsApp()">
+          💬 Yes, Send WhatsApp
+        </button>
+        <button type="button" class="modal-close-btn" style="margin-top:0;padding:10px;" onclick="declineCallFollowUpWhatsApp()">
+          No / Skip
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Follow-up Modal 2: After WhatsApp -> Call Now? -->
+  <div class="modal-overlay" id="waFollowUpModal">
+    <div class="modal-card">
+      <div style="font-size:32px;margin-bottom:6px;">📞</div>
+      <div class="modal-title" id="waFollowUpTitle">You whatsapped Bob</div>
+      <p class="modal-subtitle" id="waFollowUpSub">Would you like to call Bob now?</p>
+      
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;">
+        <button type="button" class="btn btn-pdf" style="padding:12px;font-size:14px;border-radius:10px;justify-content:center;background:#ea580c;" onclick="executeWaFollowUpCall()">
+          📞 Yes, Call Now
+        </button>
+        <button type="button" class="modal-close-btn" style="margin-top:0;padding:10px;" onclick="declineWaFollowUpCall()">
+          No / Skip
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Report Customization Modal (PDF & WhatsApp) -->
+  <div class="modal-overlay" id="reportConfigModal">
+    <div class="modal-card">
+      <div class="modal-title" id="reportModalTitle">Generate Summary Report</div>
+      <p style="font-size:12px;color:#64748b;margin-top:2px;margin-bottom:12px;">Choose groups to include in your report:</p>
+
+      <div style="max-height:220px;overflow-y:auto;text-align:left;">
+        <label class="filter-item">
+          <span>✔ Yes List</span>
+          <input type="checkbox" id="incYes" checked />
+        </label>
+        <label class="filter-item">
+          <span>❔ Doubt List</span>
+          <input type="checkbox" id="incDoubt" checked />
+        </label>
+        <label class="filter-item">
+          <span>📞 Call Again List</span>
+          <input type="checkbox" id="incAgain" checked />
+        </label>
+        <label class="filter-item">
+          <span>🚫 Leave List</span>
+          <input type="checkbox" id="incLeave" checked />
+        </label>
+        <label class="filter-item">
+          <span>✖ No List</span>
+          <input type="checkbox" id="incNo" checked />
+        </label>
+        <label class="filter-item">
+          <span>✏ Custom Remarks List</span>
+          <input type="checkbox" id="incCustom" checked />
+        </label>
+        <label class="filter-item">
+          <span>⏳ Not Yet Contacted</span>
+          <input type="checkbox" id="incPending" checked />
+        </label>
+      </div>
+
+      <div style="margin-top:10px;text-align:left;padding:8px;background:#f1f5f9;border-radius:8px;font-size:12px;">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="useSeqNumbers" />
+          <span style="font-weight:700;color:#1e293b;">Use Continuous Sequential Numbers (1, 2, 3...)</span>
+        </label>
+        <p style="font-size:10.5px;color:#64748b;margin-left:20px;margin-top:2px;">
+          (Unchecked keeps original uploaded S.No)
+        </p>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <button type="button" id="executeReportBtn" class="btn btn-pdf" style="flex:1;padding:10px;" onclick="executeSelectedReport()">Generate</button>
+        <button type="button" class="modal-close-btn" style="width:auto;margin-top:0;padding:10px 14px;" onclick="closeReportModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*__BUILD_ID_START__*/const FILE_BUILD_ID = "${buildId}";/*__BUILD_ID_END__*/
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Lightweight self-contained toast notification (the child file has no
+    // dependency on the parent tool's UI, so it builds its own toast element
+    // on first use rather than assuming one exists in the page markup).
+    function showToast(msg) {
+      let toast = document.getElementById('easydialerToast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'easydialerToast';
+        toast.style.position = 'fixed';
+        toast.style.top = '16px';
+        toast.style.left = '50%';
+        toast.style.transform = 'translateX(-50%)';
+        toast.style.zIndex = '9999';
+        toast.style.background = '#0f172a';
+        toast.style.color = '#ffffff';
+        toast.style.padding = '10px 18px';
+        toast.style.borderRadius = '999px';
+        toast.style.boxShadow = '0 4px 12px rgba(0,0,0,0.25)';
+        toast.style.fontSize = '13px';
+        toast.style.fontWeight = '600';
+        toast.style.maxWidth = '90vw';
+        toast.style.textAlign = 'center';
+        document.body.appendChild(toast);
+      }
+      toast.textContent = msg;
+      toast.style.display = 'block';
+      clearTimeout(toast._hideTimer);
+      toast._hideTimer = setTimeout(() => { toast.style.display = 'none'; }, 3500);
+    }
+    /*__QUICKDIALER_DATA_START__*/const EMBEDDED_INITIAL_DATA = ${leadsJson};/*__QUICKDIALER_DATA_END__*/
+    const CAMPAIGN_TITLE = "${escapeHtml(title)}";
+    const INIT_SHOW_PHONE_COL = ${showPhoneCol};
+    const INIT_WA_IMAGE_BASE64 = "${waImageBase64}";
+    const INIT_WA_IMAGE_NAME = "${escapeHtml(waImageName)}";
+    const INIT_WA_MESSAGE_TEMPLATE = ${waMessageJson};
+    const INIT_WA_PREFIX = ${waPrefixJson};
+    const INIT_WA_SUFFIX = ${waSuffixJson};
+    const INIT_REQUIRED_PASSWORD = ${passwordJson};
+    const INIT_IS_PASSWORD_PROTECTED = Boolean(INIT_REQUIRED_PASSWORD);
+
+    const STORAGE_KEY = 'easydialer_session_' + FILE_BUILD_ID;
+    const SETTINGS_KEY = 'easydialer_settings_' + FILE_BUILD_ID;
+    const PROMPT_PREF_KEY = 'easydialer_prompts_' + FILE_BUILD_ID;
+    const PASS_STORAGE_KEY = 'easydialer_unlocked_' + (CAMPAIGN_TITLE ? encodeURIComponent(CAMPAIGN_TITLE) : 'default');
+
+    // Dynamic Live Config State
+    let activePrefix = INIT_WA_PREFIX !== undefined && INIT_WA_PREFIX !== null ? String(INIT_WA_PREFIX) : 'Namaste';
+    let activeSuffix = INIT_WA_SUFFIX !== undefined && INIT_WA_SUFFIX !== null ? String(INIT_WA_SUFFIX) : 'Garu';
+    let activeMessageTemplate = INIT_WA_MESSAGE_TEMPLATE !== undefined && INIT_WA_MESSAGE_TEMPLATE !== null ? String(INIT_WA_MESSAGE_TEMPLATE) : '';
+    let activeImageBase64 = INIT_WA_IMAGE_BASE64 || '';
+    let activeImageName = INIT_WA_IMAGE_NAME || 'image.jpg';
+    let activeShowPhoneCol = INIT_SHOW_PHONE_COL;
+    let activePassword = INIT_REQUIRED_PASSWORD ? String(INIT_REQUIRED_PASSWORD).trim() : '';
+    let activeIsProtected = Boolean(activePassword);
+
+    let leads = [];
+    let currentActiveIndex = -1;
+    let currentReportType = 'pdf';
+    let followUpTargetIndex = -1;
+
+    // Load saved settings if any
+    try {
+      const savedSettings = localStorage.getItem(SETTINGS_KEY);
+      if (savedSettings) {
+        const s = JSON.parse(savedSettings);
+        if (s.prefix !== undefined) activePrefix = s.prefix;
+        if (s.suffix !== undefined) activeSuffix = s.suffix;
+        if (s.messageTemplate !== undefined) activeMessageTemplate = s.messageTemplate;
+        if (s.imageBase64 !== undefined) activeImageBase64 = s.imageBase64;
+        if (s.imageName !== undefined) activeImageName = s.imageName;
+        if (s.showPhoneCol !== undefined) activeShowPhoneCol = Boolean(s.showPhoneCol);
+        if (s.password !== undefined) {
+          activePassword = String(s.password).trim();
+          activeIsProtected = Boolean(activePassword);
+        }
+      }
+    } catch(e) {}
+
+    // Toggle Password Masking on Lock Screen
+    function toggleLockPasswordVisibility() {
+      const input = document.getElementById('unlockPasswordInput');
+      const btn = document.getElementById('toggleShowPassBtn');
+      if (!input) return;
+      if (input.type === 'password') {
+        input.type = 'text';
+        if (btn) btn.textContent = '🙈';
+      } else {
+        input.type = 'password';
+        if (btn) btn.textContent = '👁';
+      }
+    }
+
+    // Check Password Protection & permanent browser memory
+    function checkPasswordUnlock() {
+      if (!activeIsProtected) {
+        unlockApp();
+        return;
+      }
+      try {
+        const savedPass = (localStorage.getItem(PASS_STORAGE_KEY) || '').trim();
+        const expected = (activePassword || '').trim();
+        if (savedPass && (savedPass === expected || savedPass.toLowerCase() === expected.toLowerCase())) {
+          unlockApp();
+          return;
+        }
+      } catch(e) {}
+
+      // Keep locked and autofocus password field
+      const overlay = document.getElementById('passwordLockOverlay');
+      if (overlay) overlay.style.display = 'flex';
+      const mainApp = document.getElementById('mainAppContainer');
+      if (mainApp) mainApp.style.display = 'none';
+      setTimeout(() => {
+        const input = document.getElementById('unlockPasswordInput');
+        if (input) input.focus();
+      }, 300);
+    }
+
+    function manuallyLockSheet() {
+      try {
+        localStorage.removeItem(PASS_STORAGE_KEY);
+      } catch(e) {}
+      const overlay = document.getElementById('passwordLockOverlay');
+      if (overlay) {
+        overlay.style.display = 'flex';
+      } else if (!activeIsProtected) {
+        openSheetSettingsModal();
+        return;
+      }
+      const mainApp = document.getElementById('mainAppContainer');
+      if (mainApp) mainApp.style.display = 'none';
+      const inputEl = document.getElementById('unlockPasswordInput');
+      if (inputEl) {
+        inputEl.value = '';
+        inputEl.focus();
+      }
+    }
+
+    function handlePasswordSubmit(e) {
+      if (e) {
+        if (typeof e.preventDefault === 'function') e.preventDefault();
+        if (typeof e.stopPropagation === 'function') e.stopPropagation();
+      }
+      const rawEntered = document.getElementById('unlockPasswordInput')?.value || '';
+      const entered = rawEntered.trim();
+      const expected = (activePassword || '').trim();
+      const errorMsg = document.getElementById('lockErrorMessage');
+
+      // Check exact match, trimmed match, or case-insensitive match
+      const isMatch = (entered === expected) || 
+                      (entered.toLowerCase() === expected.toLowerCase()) || 
+                      (!activeIsProtected);
+
+      if (isMatch) {
+        if (errorMsg) errorMsg.style.display = 'none';
+        try {
+          localStorage.setItem(PASS_STORAGE_KEY, expected || entered);
+        } catch(err) {}
+        unlockApp();
+        return false;
+      } else {
+        if (errorMsg) {
+          errorMsg.style.display = 'block';
+          errorMsg.textContent = 'Incorrect PIN / Password. Please check and try again.';
+        }
+        const inputEl = document.getElementById('unlockPasswordInput');
+        if (inputEl) {
+          inputEl.focus();
+          inputEl.select();
+        }
+        return false;
+      }
+    }
+
+    function unlockApp() {
+      const overlay = document.getElementById('passwordLockOverlay');
+      if (overlay) overlay.style.display = 'none';
+      const mainApp = document.getElementById('mainAppContainer');
+      if (mainApp) {
+        mainApp.style.display = 'flex';
+        mainApp.style.visibility = 'visible';
+      }
+      try {
+        renderBadges();
+      } catch(err) {
+        console.error('Error rendering badges:', err);
+      }
+      try {
+        renderTable();
+      } catch(err) {
+        console.error('Error rendering table:', err);
+      }
+    }
+
+    // Load from storage or embedded data
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        leads = JSON.parse(saved);
+      }
+    } catch(e) {}
+
+    if (!leads || leads.length === 0) {
+      leads = JSON.parse(JSON.stringify(EMBEDDED_INITIAL_DATA));
+    }
+
+    // Load saved prompt preferences
+    try {
+      const savedPrompts = localStorage.getItem(PROMPT_PREF_KEY);
+      if (savedPrompts) {
+        const pObj = JSON.parse(savedPrompts);
+        if (pObj.waAfterCall !== undefined) {
+          const el = document.getElementById('togglePromptWaAfterCall');
+          if (el) el.checked = Boolean(pObj.waAfterCall);
+        }
+        if (pObj.callAfterWa !== undefined) {
+          const el = document.getElementById('togglePromptCallAfterWa');
+          if (el) el.checked = Boolean(pObj.callAfterWa);
+        }
+        if (pObj.pcMode !== undefined) {
+          const el = document.getElementById('togglePcMode');
+          if (el) el.checked = Boolean(pObj.pcMode);
+        }
+      }
+    } catch(e) {}
+
+    function savePromptPreferences() {
+      try {
+        const waAfterCall = document.getElementById('togglePromptWaAfterCall')?.checked;
+        const callAfterWa = document.getElementById('togglePromptCallAfterWa')?.checked;
+        const pcMode = document.getElementById('togglePcMode')?.checked;
+        localStorage.setItem(PROMPT_PREF_KEY, JSON.stringify({ waAfterCall, callAfterWa, pcMode }));
+      } catch(e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(leads));
+      } catch(e) {}
+      renderStats();
+    }
+
+    function renderBadges() {
+      const p = (activePrefix || '').toString().trim();
+      const s = (activeSuffix || '').toString().trim();
+      let greetingText = '';
+      if (p && s) greetingText = p + ' [Name] ' + s;
+      else if (p) greetingText = p + ' [Name]';
+      else if (s) greetingText = '[Name] ' + s;
+      else greetingText = '[Name]';
+      
+      const elGreeting = document.getElementById('badgeGreetingText');
+      if (elGreeting) elGreeting.textContent = greetingText;
+
+      const elTpl = document.getElementById('badgeTemplateText');
+      if (elTpl) elTpl.textContent = (activeMessageTemplate || '').toString().trim() ? 'Active' : 'Default';
+
+      const elAtt = document.getElementById('badgeAttachmentText');
+      if (elAtt) elAtt.textContent = activeImageBase64 ? (activeImageName || 'Attached') : 'None';
+
+      const elSec = document.getElementById('badgeSecurityText');
+      if (elSec) elSec.textContent = activeIsProtected ? 'Protected' : 'None';
+
+      const lockBtn = document.getElementById('quickLockBtn');
+      if (lockBtn) {
+        lockBtn.style.display = activeIsProtected ? 'inline-flex' : 'none';
+      }
+
+      const thPhone = document.getElementById('thPhoneCol');
+      if (thPhone) {
+        thPhone.style.display = activeShowPhoneCol ? '' : 'none';
+      }
+    }
+
+    // Modal Settings Functions
+    function openSheetSettingsModal() {
+      document.getElementById('settingsWaPrefixInput').value = activePrefix;
+      document.getElementById('settingsWaSuffixInput').value = activeSuffix;
+      document.getElementById('settingsWaTemplateInput').value = activeMessageTemplate;
+      
+      const passEnable = document.getElementById('settingsPasswordEnabled');
+      passEnable.checked = activeIsProtected;
+      document.getElementById('settingsPasswordInput').value = activePassword;
+      toggleSettingsPasswordFields();
+
+      document.getElementById('settingsShowPhoneCol').checked = activeShowPhoneCol;
+      document.getElementById('settingsPromptWa').checked = document.getElementById('togglePromptWaAfterCall')?.checked;
+      document.getElementById('settingsPromptCall').checked = document.getElementById('togglePromptCallAfterWa')?.checked;
+
+      // Attachment preview
+      const attNameEl = document.getElementById('settingsAttachmentNameText');
+      const attRemBtn = document.getElementById('settingsRemoveAttachmentBtn');
+      if (activeImageBase64) {
+        attNameEl.textContent = '📎 ' + (activeImageName || 'Attachment');
+        attRemBtn.style.display = 'inline-block';
+      } else {
+        attNameEl.textContent = 'No attachment uploaded';
+        attRemBtn.style.display = 'none';
+      }
+
+      updateSettingsGreetingPreview();
+      document.getElementById('sheetSettingsModal').classList.add('active');
+    }
+
+    function closeSheetSettingsModal() {
+      document.getElementById('sheetSettingsModal').classList.remove('active');
+    }
+
+    function updateSettingsGreetingPreview() {
+      const p = (document.getElementById('settingsWaPrefixInput')?.value || '').trim();
+      const s = (document.getElementById('settingsWaSuffixInput')?.value || '').trim();
+      let res = '';
+      if (p && s) res = p + ' Rajesh ' + s + ',';
+      else if (p) res = p + ' Rajesh,';
+      else if (s) res = 'Rajesh ' + s + ',';
+      else res = 'Rajesh,';
+      document.getElementById('settingsGreetingPreviewText').textContent = res;
+    }
+
+    function insertTemplateToken(token) {
+      const txt = document.getElementById('settingsWaTemplateInput');
+      if (!txt) return;
+      const start = txt.selectionStart || txt.value.length;
+      const end = txt.selectionEnd || txt.value.length;
+      txt.value = txt.value.substring(0, start) + token + txt.value.substring(end);
+      txt.focus();
+      txt.selectionStart = txt.selectionEnd = start + token.length;
+    }
+
+    function toggleSettingsPasswordFields() {
+      const isEnabled = document.getElementById('settingsPasswordEnabled')?.checked;
+      document.getElementById('settingsPasswordBox').style.display = isEnabled ? 'block' : 'none';
+    }
+
+    function handleSettingsAttachmentUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        activeImageBase64 = String(event.target?.result || '');
+        activeImageName = file.name;
+        document.getElementById('settingsAttachmentNameText').textContent = '📎 ' + file.name;
+        document.getElementById('settingsRemoveAttachmentBtn').style.display = 'inline-block';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeSettingsAttachment() {
+      activeImageBase64 = '';
+      activeImageName = '';
+      document.getElementById('settingsAttachmentNameText').textContent = 'No attachment uploaded';
+      document.getElementById('settingsRemoveAttachmentBtn').style.display = 'none';
+      const fInput = document.getElementById('settingsAttachmentFileInput');
+      if (fInput) fInput.value = '';
+    }
+
+    function saveSheetSettings() {
+      activePrefix = (document.getElementById('settingsWaPrefixInput')?.value || '').trim();
+      activeSuffix = (document.getElementById('settingsWaSuffixInput')?.value || '').trim();
+      activeMessageTemplate = (document.getElementById('settingsWaTemplateInput')?.value || '').trim();
+      activeShowPhoneCol = document.getElementById('settingsShowPhoneCol')?.checked;
+
+      const isPassEnabled = document.getElementById('settingsPasswordEnabled')?.checked;
+      const passVal = (document.getElementById('settingsPasswordInput')?.value || '').trim();
+      activePassword = isPassEnabled ? passVal : '';
+      activeIsProtected = Boolean(activePassword);
+
+      const promptWa = document.getElementById('settingsPromptWa')?.checked;
+      const promptCall = document.getElementById('settingsPromptCall')?.checked;
+
+      const toggleWa = document.getElementById('togglePromptWaAfterCall');
+      if (toggleWa) toggleWa.checked = promptWa;
+      const toggleCall = document.getElementById('togglePromptCallAfterWa');
+      if (toggleCall) toggleCall.checked = promptCall;
+      savePromptPreferences();
+
+      // Save to localStorage
+      try {
+        const settingsToSave = {
+          prefix: activePrefix,
+          suffix: activeSuffix,
+          messageTemplate: activeMessageTemplate,
+          imageBase64: activeImageBase64,
+          imageName: activeImageName,
+          showPhoneCol: activeShowPhoneCol,
+          password: activePassword
+        };
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settingsToSave));
+        if (activeIsProtected) {
+          localStorage.setItem(PASS_STORAGE_KEY, activePassword);
+        } else {
+          localStorage.removeItem(PASS_STORAGE_KEY);
+        }
+      } catch(err) {}
+
+      renderBadges();
+      renderTable();
+      closeSheetSettingsModal();
+    }
+
+    function resetAllCallRecords() {
+      if (!confirm('Are you sure you want to reset all call marks, counts, and remarks back to Pending?')) return;
+      leads.forEach(l => {
+        l.status = 'pending';
+        l.customStatus = '';
+        l.callCount = 0;
+      });
+      saveState();
+      renderTable();
+      closeSheetSettingsModal();
+    }
+
+    function exportStateBackupJson() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(leads, null, 2));
+      const a = document.createElement('a');
+      a.href = dataStr;
+      a.download = (CAMPAIGN_TITLE || 'easydialer_backup').toLowerCase().replace(/[^a-z0-9]/g, '_') + '_data.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    // Add Contact Modal
+    function openAddContactModal() {
+      const nextSn = leads.length + 1;
+      document.getElementById('newLeadSnInput').value = String(nextSn);
+      document.getElementById('newLeadNameInput').value = '';
+      document.getElementById('newLeadPhoneInput').value = '';
+      document.getElementById('addContactModal').classList.add('active');
+      setTimeout(() => document.getElementById('newLeadNameInput')?.focus(), 200);
+    }
+
+    function closeAddContactModal() {
+      document.getElementById('addContactModal').classList.remove('active');
+    }
+
+    function saveNewContact() {
+      const sn = (document.getElementById('newLeadSnInput')?.value || '').trim() || String(leads.length + 1);
+      const name = (document.getElementById('newLeadNameInput')?.value || '').trim();
+      const phone = (document.getElementById('newLeadPhoneInput')?.value || '').trim();
+
+      if (!name && !phone) {
+        alert('Please enter at least a contact name or phone number.');
+        return;
+      }
+
+      leads.push({
+        id: 'lead_manual_' + Date.now(),
+        serialNo: sn,
+        name: name,
+        phone: phone,
+        status: 'pending',
+        customStatus: '',
+        notes: '',
+        callCount: 0
+      });
+
+      saveState();
+      renderTable();
+      closeAddContactModal();
+    }
+
+    function cleanPhoneForDial(raw) {
+      if (!raw) return '';
+      let str = String(raw).replace(/[^0-9+]/g, '');
+      // Strip leading '+' for WhatsApp URL if present
+      if (str.startsWith('+')) str = str.substring(1);
+      // Remove leading zeros if present (e.g. 09876543210 -> 9876543210)
+      if (str.startsWith('0') && str.length > 10) str = str.replace(/^0+/, '');
+      // If 10-digit Indian number without country code, prepend 91 for WhatsApp
+      if (/^d{10}$/.test(str)) {
+        str = '91' + str;
+      }
+      return str;
+    }
+
+    // Build personalized respectful WhatsApp message (e.g. "Namaste Bob Garu,")
+    function formatWhatsAppMessage(lead) {
+      const rawName = (lead && lead.name) ? lead.name.trim() : '';
+      const prefix = activePrefix.trim();
+      const suffix = activeSuffix.trim();
+      let baseMsg = activeMessageTemplate.trim();
+
+      // Build respectful greeting line
+      let greetingLine = '';
+      let respectfulName = rawName;
+      if (rawName) {
+        if (prefix && suffix) {
+          greetingLine = prefix + ' ' + rawName + ' ' + suffix + ',';
+          respectfulName = prefix + ' ' + rawName + ' ' + suffix;
+        } else if (prefix) {
+          greetingLine = prefix + ' ' + rawName + ',';
+          respectfulName = prefix + ' ' + rawName;
+        } else if (suffix) {
+          greetingLine = rawName + ' ' + suffix + ',';
+          respectfulName = rawName + ' ' + suffix;
+        } else {
+          greetingLine = rawName + ',';
+          respectfulName = rawName;
+        }
+      } else {
+        if (prefix && suffix) {
+          greetingLine = prefix + ' ' + suffix + ',';
+          respectfulName = prefix + ' ' + suffix;
+        } else if (prefix) {
+          greetingLine = prefix + ',';
+          respectfulName = prefix;
+        }
+      }
+
+      let finalMsg = baseMsg;
+      if (finalMsg) {
+        finalMsg = finalMsg.replace(/{name}/gi, rawName || 'Friend')
+                           .replace(/{respectful_name}/gi, respectfulName || 'Friend')
+                           .replace(/{prefix}/gi, prefix)
+                           .replace(/{suffix}/gi, suffix)
+                           .replace(/{phone}/gi, lead ? (lead.phone || '') : '');
+      }
+
+      // If template doesn't explicitly use {name} / {respectful_name} / {prefix} / {suffix}, prepend the respectful greeting line
+      if (greetingLine) {
+        if (!baseMsg) {
+          finalMsg = greetingLine;
+        } else if (!baseMsg.includes('{name}') && !baseMsg.includes('{respectful_name}')) {
+          finalMsg = greetingLine + '\\n\\n' + finalMsg;
+        }
+      }
+
+      return finalMsg;
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('leadTableBody');
+      tbody.innerHTML = '';
+
+      leads.forEach((lead, idx) => {
+        const tr = document.createElement('tr');
+        if (lead.status && lead.status !== 'pending') {
+          tr.classList.add('row-called');
+        }
+
+        const sn = lead.serialNo || (idx + 1);
+        const name = lead.name || 'Unnamed';
+        const phone = lead.phone || '';
+        const dialNumber = cleanPhoneForDial(phone);
+
+        // Determine dialer button look
+        let dialBtnHtml = '';
+        if (lead.status === 'yes') {
+          dialBtnHtml = \`<a href="tel:\${dialNumber}" class="dial-btn tick-yes" onclick="handleDialClick(\${idx})" title="Yes - Tap to call again">✔</a>\`;
+        } else if (lead.status === 'doubt') {
+          dialBtnHtml = \`<a href="tel:\${dialNumber}" class="dial-btn tick-doubt" onclick="handleDialClick(\${idx})" title="Doubt - Tap to call again">✔</a>\`;
+        } else if (lead.status === 'call_again') {
+          dialBtnHtml = \`<a href="tel:\${dialNumber}" class="dial-btn dial-again" onclick="handleDialClick(\${idx})" title="Call Again - Tap to call">📞</a>\`;
+        } else if (lead.status === 'leave_it') {
+          dialBtnHtml = \`<a href="tel:\${dialNumber}" class="dial-btn tick-leave" onclick="handleDialClick(\${idx})" title="Leave - Tap to call">✔</a>\`;
+        } else if (lead.status === 'no') {
+          dialBtnHtml = \`<a href="tel:\${dialNumber}" class="dial-btn tick-no" onclick="handleDialClick(\${idx})" title="No - Tap to call">✔</a>\`;
+        } else if (lead.status === 'custom') {
+          dialBtnHtml = \`<a href="tel:\${dialNumber}" class="dial-btn tick-custom" onclick="handleDialClick(\${idx})" title="Custom - Tap to call">✏</a>\`;
+        } else {
+          // Initial Orange Dialer
+          dialBtnHtml = \`<a href="tel:\${dialNumber}" class="dial-btn dial-orange" onclick="handleDialClick(\${idx})" title="Tap to Dial">📞</a>\`;
+        }
+
+        // WhatsApp Action Button (single button: if an image attachment is configured,
+        // tapping it copies the image to the clipboard AND opens the chat in one go)
+        const waTitle = activeImageBase64 ? 'Copy image + Open WhatsApp chat' : 'Send WhatsApp';
+        const waBtnHtml = \`<button type="button" class="wa-btn" onclick="handleWhatsAppClick(\${idx})" title="\${waTitle}">💬</button>\`;
+
+        // Status badge
+        let stLabel = 'Pending';
+        if (lead.status === 'call_again') stLabel = 'Call Again';
+        else if (lead.status === 'leave_it') stLabel = 'Leave';
+        else if (lead.status === 'custom') stLabel = lead.customStatus || 'Custom';
+        else if (lead.status) stLabel = lead.status.toUpperCase();
+
+        const badgeClass = 'badge-' + (lead.status || 'pending');
+
+        tr.innerHTML = \`
+          <td class="col-sn">\${sn}</td>
+          <td class="col-name" onclick="openStatusModal(\${idx})">\${name}</td>
+          \${activeShowPhoneCol ? \`<td class="col-phone">\${phone}</td>\` : ''}
+          <td class="col-call">\${dialBtnHtml}</td>
+          <td class="col-wa">\${waBtnHtml}</td>
+          <td class="col-status">
+            <span class="status-badge \${badgeClass}" onclick="openStatusModal(\${idx})" title="\${escapeHtml(stLabel)}">\${escapeHtml(stLabel)}</span>
+          </td>
+        \`;
+
+        tbody.appendChild(tr);
+      });
+
+      renderStats();
+    }
+
+    function renderStats() {
+      const counts = { yes: 0, doubt: 0, call_again: 0, leave_it: 0, no: 0, custom: 0, pending: 0 };
+      leads.forEach(l => {
+        if (counts[l.status] !== undefined) counts[l.status]++;
+        else counts.pending++;
+      });
+
+      document.getElementById('statYes').textContent = 'Yes: ' + counts.yes;
+      document.getElementById('statDoubt').textContent = 'Doubt: ' + counts.doubt;
+      document.getElementById('statAgain').textContent = 'Again: ' + counts.call_again;
+      document.getElementById('statLeave').textContent = 'Leave: ' + counts.leave_it;
+      document.getElementById('statNo').textContent = 'No: ' + counts.no;
+      document.getElementById('statCustom').textContent = 'Custom: ' + counts.custom;
+    }
+
+    function handleDialClick(index) {
+      currentActiveIndex = index;
+      leads[index].callCount = (leads[index].callCount || 0) + 1;
+      saveState();
+
+      setTimeout(() => {
+        openStatusModal(index);
+      }, 500);
+    }
+
+    // Convert a base64 data URL (as stored for the flyer/image/PDF attachment)
+    // into a File/Blob suitable for the Clipboard API or Web Share API.
+    function dataUrlToFile(dataUrl, filename) {
+      try {
+        const arr = dataUrl.split(',');
+        const mimeMatch = arr[0].match(/:(.*?);/);
+        const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+        const bstr = atob(arr[1]);
+        let n = bstr.length;
+        const u8arr = new Uint8Array(n);
+        while (n--) {
+          u8arr[n] = bstr.charCodeAt(n);
+        }
+        return new File([u8arr], filename || 'attachment', { type: mime });
+      } catch (e) {
+        console.error('Failed to convert attachment to file:', e);
+        return null;
+      }
+    }
+
+    // Try to copy the configured attachment onto the system clipboard as an
+    // IMAGE, so it can be pasted straight into WhatsApp's chat box.
+    //
+    // HARD LIMITS (by browser/OS design, not something this tool can work around):
+    //  - Only actual images (PNG/JPEG/WebP/GIF) can ever be placed on the clipboard
+    //    as an "image" - a PDF or TXT file can't be copied this way at all.
+    //  - The Clipboard API only works in a secure context (an https:// page, or
+    //    localhost). Opening the downloaded .html file directly from your phone's
+    //    file manager (file://) is usually NOT secure, so this will silently fail
+    //    there - it works when the file is hosted on GitHub Pages (https) instead.
+    // Returns true if the image was copied, false otherwise.
+    async function tryCopyImageToClipboard(dataUrl) {
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.write || !window.ClipboardItem) return false;
+        const file = dataUrlToFile(dataUrl, activeImageName || 'attachment');
+        if (!file || !file.type.startsWith('image/')) return false; // not an image - clipboard image copy is impossible
+        await navigator.clipboard.write([ new ClipboardItem({ [file.type]: file }) ]);
+        return true;
+      } catch (e) {
+        console.log('Clipboard image copy not available:', e);
+        return false;
+      }
+    }
+
+    function dispatchWhatsAppDirect(index) {
+      const lead = leads[index];
+      if (!lead) return;
+      const cleanNumber = cleanPhoneForDial(lead.phone);
+      const msg = formatWhatsAppMessage(lead);
+
+      // Build WhatsApp direct chat link for this specific contact
+      let waUrl = '';
+      if (cleanNumber) {
+        waUrl = 'https://api.whatsapp.com/send?phone=' + encodeURIComponent(cleanNumber);
+        if (msg) {
+          waUrl += '&text=' + encodeURIComponent(msg);
+        }
+      } else if (msg) {
+        waUrl = 'https://api.whatsapp.com/send?text=' + encodeURIComponent(msg);
+      } else {
+        waUrl = 'https://api.whatsapp.com/';
+      }
+
+      // Open WhatsApp direct chat for this specific contact.
+      //
+      // "Using on PC" checkbox controls tab behaviour:
+      //  - OFF (default, best for phones): a normal link tap. On a phone this
+      //    almost always hands off straight to the WhatsApp app anyway, so tab
+      //    stacking isn't usually an issue here.
+      //  - ON: opens using a fixed, named window target instead of a fresh
+      //    '_blank' tab each time. If a WhatsApp Web tab opened this way is
+      //    still open, the browser reuses THAT SAME TAB and just navigates it
+      //    to the new contact, instead of stacking up a new tab per click.
+      const pcMode = document.getElementById('togglePcMode')?.checked;
+      const target = pcMode ? 'easydialer_whatsapp_tab' : '_blank';
+      const win = window.open(waUrl, target);
+      if (!win || win.closed || typeof win.closed === 'undefined') {
+        window.location.href = waUrl;
+      }
+    }
+
+    // Fallback for when the image can't be put on the clipboard (PDF/TXT
+    // attachment, or an unsupported/insecure browser context): hands the
+    // file + caption to the phone's native Share sheet instead, so WhatsApp
+    // can still be picked as the target with the file already attached.
+    // Note: WhatsApp's own chat links can't pre-attach a file (that's a
+    // WhatsApp platform restriction, not something this tool can bypass),
+    // so with this fallback you pick the contact inside WhatsApp yourself.
+    async function shareAttachmentWithLead(index) {
+      const lead = leads[index];
+      const file = dataUrlToFile(activeImageBase64, activeImageName || 'attachment');
+      const caption = lead ? formatWhatsAppMessage(lead) : '';
+
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            text: caption,
+            title: activeImageName || 'Attachment'
+          });
+          return true;
+        } catch (err) {
+          console.log('Share cancelled or failed:', err);
+          return false;
+        }
+      }
+
+      // Last-resort fallback: download the attachment locally so it can be
+      // attached manually, and still open the chat with the caption ready.
+      showToast('Your browser can\\'t auto-attach this file. Downloading it — please attach it manually in the chat that opens.');
+      try {
+        const a = document.createElement('a');
+        a.href = activeImageBase64;
+        a.download = activeImageName || 'attachment';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      } catch (e) {
+        console.error('Fallback download failed:', e);
+      }
+      return false;
+    }
+
+    async function handleWhatsAppClick(index) {
+      if (activeImageBase64) {
+        const copied = await tryCopyImageToClipboard(activeImageBase64);
+        if (copied) {
+          showToast('📋 Image copied — long-press → Paste it in the chat that just opened.');
+          dispatchWhatsAppDirect(index);
+        } else {
+          // Not an image, or clipboard isn't available here (e.g. opened as a local
+          // file instead of via https) - fall back to the native Share sheet, which
+          // lets WhatsApp be picked as the destination with the file attached.
+          const shared = await shareAttachmentWithLead(index);
+          if (!shared) {
+            // Share sheet unsupported too (e.g. desktop) - the fallback above already
+            // downloaded the file; also open the chat so the caption is ready.
+            dispatchWhatsAppDirect(index);
+          }
+        }
+      } else {
+        dispatchWhatsAppDirect(index);
+      }
+
+      // Check if "Prompt Call after WhatsApp" is enabled
+      const isCallPromptEnabled = document.getElementById('togglePromptCallAfterWa')?.checked;
+      if (isCallPromptEnabled) {
+        followUpTargetIndex = index;
+        const lead = leads[index];
+        const sn = lead.serialNo || (index + 1);
+        const name = lead.name || 'Contact #' + sn;
+
+        setTimeout(() => {
+          document.getElementById('waFollowUpTitle').textContent = 'You just sent WhatsApp to ' + sn + '. ' + name;
+          document.getElementById('waFollowUpSub').textContent = 'Would you like to call ' + name + ' now?';
+          document.getElementById('waFollowUpModal').classList.add('active');
+        }, 500);
+      }
+    }
+
+    function executeWaFollowUpCall() {
+      const idx = followUpTargetIndex;
+      document.getElementById('waFollowUpModal').classList.remove('active');
+      if (idx >= 0 && idx < leads.length) {
+        const lead = leads[idx];
+        const dialNumber = cleanPhoneForDial(lead.phone);
+        window.location.href = 'tel:' + dialNumber;
+        setTimeout(() => {
+          openStatusModal(idx);
+        }, 600);
+      }
+    }
+
+    function declineWaFollowUpCall() {
+      document.getElementById('waFollowUpModal').classList.remove('active');
+    }
+
+    function openStatusModal(index) {
+      currentActiveIndex = index;
+      const lead = leads[index];
+      if (!lead) return;
+
+      const sn = lead.serialNo || (index + 1);
+      document.getElementById('modalContactName').textContent = sn + '. ' + (lead.name || 'Contact #' + sn);
+      document.getElementById('modalContactPhone').textContent = lead.phone ? 'Phone: ' + lead.phone : 'Select Call Outcome:';
+      document.getElementById('customInputContainer').style.display = 'none';
+      document.getElementById('customStatusText').value = lead.customStatus || '';
+
+      // Populate Next Contact buttons
+      const nextIdx = index + 1;
+      const nextContainer = document.getElementById('modalNextActionsContainer');
+      if (nextIdx < leads.length) {
+        const nextLead = leads[nextIdx];
+        const nextSn = nextLead.serialNo || (nextIdx + 1);
+        const nextName = nextLead.name || 'Contact #' + nextSn;
+        document.getElementById('modalNextLeadLabel').textContent = 'Next: ' + nextSn + '. ' + nextName;
+        document.getElementById('modalDialNextBtn').textContent = '📞 Dial ' + nextSn + '. ' + (nextLead.name ? nextLead.name.split(' ')[0] : 'Next');
+        document.getElementById('modalWaNextBtn').textContent = '💬 WA ' + nextSn + '. ' + (nextLead.name ? nextLead.name.split(' ')[0] : 'Next');
+        nextContainer.style.display = 'block';
+      } else {
+        nextContainer.style.display = 'none';
+      }
+
+      document.getElementById('outcomeModal').classList.add('active');
+    }
+
+    function dialNextLeadFromModal() {
+      const nextIdx = currentActiveIndex + 1;
+      closeOutcomeModal();
+      if (nextIdx >= 0 && nextIdx < leads.length) {
+        const nextLead = leads[nextIdx];
+        const dialNumber = cleanPhoneForDial(nextLead.phone);
+        window.location.href = 'tel:' + dialNumber;
+        currentActiveIndex = nextIdx;
+        nextLead.callCount = (nextLead.callCount || 0) + 1;
+        saveState();
+        setTimeout(() => {
+          openStatusModal(nextIdx);
+        }, 600);
+      }
+    }
+
+    function waNextLeadFromModal() {
+      const nextIdx = currentActiveIndex + 1;
+      closeOutcomeModal();
+      if (nextIdx >= 0 && nextIdx < leads.length) {
+        handleWhatsAppClick(nextIdx);
+      }
+    }
+
+    function closeOutcomeModal() {
+      document.getElementById('outcomeModal').classList.remove('active');
+    }
+
+    function triggerPostCallPromptIfEnabled(index) {
+      const isWaPromptEnabled = document.getElementById('togglePromptWaAfterCall')?.checked;
+      if (isWaPromptEnabled && index >= 0 && index < leads.length) {
+        followUpTargetIndex = index;
+        const lead = leads[index];
+        const sn = lead.serialNo || (index + 1);
+        const name = lead.name || 'Contact #' + sn;
+
+        setTimeout(() => {
+          document.getElementById('callFollowUpTitle').textContent = 'You just called ' + sn + '. ' + name;
+          document.getElementById('callFollowUpSub').textContent = 'Would you also like to send a WhatsApp message to ' + name + '?';
+          document.getElementById('callFollowUpModal').classList.add('active');
+        }, 300);
+      }
+    }
+
+    function executeCallFollowUpWhatsApp() {
+      const idx = followUpTargetIndex;
+      document.getElementById('callFollowUpModal').classList.remove('active');
+      if (idx >= 0 && idx < leads.length) {
+        dispatchWhatsAppDirect(idx);
+      }
+    }
+
+    function declineCallFollowUpWhatsApp() {
+      document.getElementById('callFollowUpModal').classList.remove('active');
+    }
+
+    function selectOutcome(status) {
+      const savedIdx = currentActiveIndex;
+      if (savedIdx >= 0 && savedIdx < leads.length) {
+        leads[savedIdx].status = status;
+        if (status !== 'custom') {
+          leads[savedIdx].customStatus = '';
+        }
+        saveState();
+        renderTable();
+      }
+      closeOutcomeModal();
+      triggerPostCallPromptIfEnabled(savedIdx);
+    }
+
+    function showCustomInput() {
+      document.getElementById('customInputContainer').style.display = 'block';
+      document.getElementById('customStatusText').focus();
+    }
+
+    function saveCustomOutcome() {
+      const savedIdx = currentActiveIndex;
+      const val = document.getElementById('customStatusText').value.trim();
+      if (savedIdx >= 0 && savedIdx < leads.length) {
+        leads[savedIdx].status = 'custom';
+        leads[savedIdx].customStatus = val || 'Custom Note';
+        saveState();
+        renderTable();
+      }
+      closeOutcomeModal();
+      triggerPostCallPromptIfEnabled(savedIdx);
+    }
+
+    function openReportModal(type) {
+      currentReportType = type;
+      const titleEl = document.getElementById('reportModalTitle');
+      const btnEl = document.getElementById('executeReportBtn');
+      if (type === 'pdf') {
+        titleEl.textContent = '📄 Generate Summary PDF Report';
+        btnEl.textContent = 'Download PDF Report';
+        btnEl.className = 'btn btn-pdf';
+      } else {
+        titleEl.textContent = '💬 Share WhatsApp Summary Report';
+        btnEl.textContent = 'Open WhatsApp Summary';
+        btnEl.className = 'btn btn-wa';
+      }
+      document.getElementById('reportConfigModal').classList.add('active');
+    }
+
+    function closeReportModal() {
+      document.getElementById('reportConfigModal').classList.remove('active');
+    }
+
+    function executeSelectedReport() {
+      const incYes = document.getElementById('incYes').checked;
+      const incDoubt = document.getElementById('incDoubt').checked;
+      const incAgain = document.getElementById('incAgain').checked;
+      const incLeave = document.getElementById('incLeave').checked;
+      const incNo = document.getElementById('incNo').checked;
+      const incCustom = document.getElementById('incCustom').checked;
+      const incPending = document.getElementById('incPending').checked;
+      const useSeq = document.getElementById('useSeqNumbers').checked;
+
+      const filterConfig = { incYes, incDoubt, incAgain, incLeave, incNo, incCustom, incPending, useSeq };
+
+      closeReportModal();
+
+      if (currentReportType === 'pdf') {
+        generateAndShareSummaryPdf(filterConfig);
+      } else {
+        shareSummaryWhatsApp(filterConfig);
+      }
+    }
+
+    // PDF Generator with Section Banners using 'Members'
+    function buildSummaryPdfDoc(filterConfig) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      const title = CAMPAIGN_TITLE || 'Easy Dialer - Summary Report';
+      const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+
+      // Group leads
+      const groups = [
+        { key: 'yes', label: 'YES LIST', color: [21, 128, 61], textColor: [255, 255, 255], inc: filterConfig.incYes, items: leads.filter(l => l.status === 'yes') },
+        { key: 'doubt', label: 'DOUBT LIST', color: [220, 252, 231], textColor: [22, 101, 52], inc: filterConfig.incDoubt, items: leads.filter(l => l.status === 'doubt') },
+        { key: 'call_again', label: 'CALL AGAIN LIST', color: [34, 197, 94], textColor: [255, 255, 255], inc: filterConfig.incAgain, items: leads.filter(l => l.status === 'call_again') },
+        { key: 'leave_it', label: 'LEAVE LIST', color: [254, 226, 226], textColor: [185, 28, 28], inc: filterConfig.incLeave, items: leads.filter(l => l.status === 'leave_it') },
+        { key: 'no', label: 'NO LIST', color: [220, 38, 38], textColor: [255, 255, 255], inc: filterConfig.incNo, items: leads.filter(l => l.status === 'no') },
+        { key: 'custom', label: 'CUSTOM REMARKS LIST', color: [237, 233, 254], textColor: [67, 56, 202], inc: filterConfig.incCustom, items: leads.filter(l => l.status === 'custom') },
+        { key: 'pending', label: 'NOT YET CONTACTED', color: [241, 245, 249], textColor: [71, 85, 105], inc: filterConfig.incPending, items: leads.filter(l => !l.status || l.status === 'pending') }
+      ];
+
+      // Top banner
+      doc.setFillColor(15, 23, 42);
+      doc.rect(0, 0, 210, 24, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(13);
+      doc.setFont('helvetica', 'bold');
+      doc.text(title, 105, 11, { align: 'center' });
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'normal');
+      doc.text(\`Date: \${dateStr}  |  Total Listed: \${leads.length}\`, 105, 18, { align: 'center' });
+
+      // Stats ribbon
+      let yPos = 29;
+      doc.setFillColor(248, 250, 252);
+      doc.roundedRect(14, yPos, 182, 12, 2, 2, 'FD');
+
+      const statItems = [
+        { label: 'Yes', count: groups[0].items.length, color: [21, 128, 61] },
+        { label: 'Doubt', count: groups[1].items.length, color: [22, 163, 74] },
+        { label: 'Again', count: groups[2].items.length, color: [34, 197, 94] },
+        { label: 'Leave', count: groups[3].items.length, color: [239, 68, 68] },
+        { label: 'No', count: groups[4].items.length, color: [220, 38, 38] },
+        { label: 'Custom', count: groups[5].items.length, color: [79, 70, 229] },
+        { label: 'Pending', count: groups[6].items.length, color: [100, 116, 139] },
+      ];
+
+      const colW = 182 / statItems.length;
+      statItems.forEach((stat, idx) => {
+        const x = 14 + idx * colW + colW / 2;
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(stat.color[0], stat.color[1], stat.color[2]);
+        doc.text(String(stat.count), x, yPos + 5.5, { align: 'center' });
+
+        doc.setFontSize(6.5);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(100, 116, 139);
+        doc.text(stat.label, x, yPos + 9.5, { align: 'center' });
+      });
+
+      let currentY = yPos + 16;
+      let globalCounter = 1;
+
+      // Render each selected group with a clear Section Banner
+      groups.forEach(grp => {
+        if (!grp.inc || grp.items.length === 0) return;
+
+        // Group Header Title Banner
+        const groupTitle = \`\${grp.label} (Total: \${grp.items.length} Members)\`;
+        
+        const rows = grp.items.map((lead, i) => {
+          const sn = filterConfig.useSeq ? String(globalCounter++) : String(lead.serialNo || (i + 1));
+          const remark = lead.status === 'custom' ? (lead.customStatus || 'Custom') : lead.status.toUpperCase();
+          return [
+            { content: sn, styles: { halign: 'center', fontStyle: 'bold' } },
+            { content: lead.name || '-', styles: { fontStyle: 'bold' } },
+            { content: remark, styles: { fontStyle: 'normal' } },
+            { content: lead.phone || '-' }
+          ];
+        });
+
+        doc.autoTable({
+          startY: currentY,
+          head: [[{ content: groupTitle, colSpan: 4, styles: { fillColor: grp.color, textColor: grp.textColor, fontStyle: 'bold', fontSize: 9.5 } }], ['S.No', 'Contact Name', 'Status / Remarks', 'Phone Number']],
+          body: rows,
+          theme: 'grid',
+          headStyles: {
+            fillColor: [30, 41, 59],
+            textColor: [255, 255, 255],
+            fontSize: 8.5,
+            fontStyle: 'bold',
+            cellPadding: 2,
+          },
+          styles: {
+            fontSize: 8.5,
+            cellPadding: 2,
+            textColor: [15, 23, 42],
+          },
+          columnStyles: {
+            0: { cellWidth: 14, halign: 'center' },
+            1: { cellWidth: 70 },
+            2: { cellWidth: 45 },
+            3: { cellWidth: 53 },
+          },
+          margin: { left: 14, right: 14 },
+        });
+
+        currentY = doc.lastAutoTable.finalY + 6;
+      });
+
+      return doc;
+    }
+
+    async function generateAndShareSummaryPdf(filterConfig) {
+      const doc = buildSummaryPdfDoc(filterConfig);
+      const filename = (CAMPAIGN_TITLE || 'easydialer_summary').toLowerCase().replace(/[^a-z0-9]/g, '_') + '.pdf';
+
+      const pdfBlob = doc.output('blob');
+      const file = new File([pdfBlob], filename, { type: 'application/pdf' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            title: CAMPAIGN_TITLE || 'Easy Dialer Summary Report',
+            text: 'Here is today\\'s telecalling summary report.',
+            files: [file]
+          });
+          return;
+        } catch (err) {
+          console.log('Share canceled, falling back to download:', err);
+        }
+      }
+
+      doc.save(filename);
+    }
+
+    function shareSummaryWhatsApp(filterConfig) {
+      const groups = [
+        { key: 'yes', label: '✅ YES LIST', inc: filterConfig.incYes, items: leads.filter(l => l.status === 'yes') },
+        { key: 'doubt', label: '❔ DOUBT LIST', inc: filterConfig.incDoubt, items: leads.filter(l => l.status === 'doubt') },
+        { key: 'call_again', label: '📞 CALL AGAIN LIST', inc: filterConfig.incAgain, items: leads.filter(l => l.status === 'call_again') },
+        { key: 'leave_it', label: '🚫 LEAVE LIST', inc: filterConfig.incLeave, items: leads.filter(l => l.status === 'leave_it') },
+        { key: 'no', label: '✖ NO LIST', inc: filterConfig.incNo, items: leads.filter(l => l.status === 'no') },
+        { key: 'custom', label: '✏ CUSTOM REMARKS LIST', inc: filterConfig.incCustom, items: leads.filter(l => l.status === 'custom') },
+        { key: 'pending', label: '⏳ NOT YET CONTACTED', inc: filterConfig.incPending, items: leads.filter(l => !l.status || l.status === 'pending') }
+      ];
+
+      let text = \`📊 *\${CAMPAIGN_TITLE || 'Easy Dialer - Daily Summary Report'}*
+\`;
+      text += \`📅 Date: \${new Date().toLocaleDateString()}
+\`;
+      text += \`━━━━━━━━━━━━━━━
+\`;
+      text += \`✅ *Yes:* \${groups[0].items.length}  |  ❔ *Doubt:* \${groups[1].items.length}
+\`;
+      text += \`📞 *Again:* \${groups[2].items.length}  |  🚫 *Leave:* \${groups[3].items.length}
+\`;
+      text += \`✖ *No:* \${groups[4].items.length}  |  ✏ *Custom:* \${groups[5].items.length}
+\`;
+      text += \`⏳ *Not Contacted:* \${groups[6].items.length}
+\`;
+      text += \`━━━━━━━━━━━━━━━
+
+\`;
+
+      let globalCounter = 1;
+
+      groups.forEach(grp => {
+        if (!grp.inc || grp.items.length === 0) return;
+        text += \`*\${grp.label} (Total: \${grp.items.length} Members)*
+\`;
+        grp.items.forEach((l, i) => {
+          const sn = filterConfig.useSeq ? (globalCounter++) : (l.serialNo || (i + 1));
+          const note = l.status === 'custom' && l.customStatus ? \` [\${l.customStatus}]\` : '';
+          text += \`\${sn}. \${l.name || 'Member'}\${note} - \${l.phone || ''}
+\`;
+        });
+        text += \`
+\`;
+      });
+
+      const waUrl = 'https://api.whatsapp.com/send?text=' + encodeURIComponent(text);
+      window.open(waUrl, '_blank');
+    }
+
+    // Check password protection and render initially
+    checkPasswordUnlock();
+  <\/script>
+</body>
+</html>`;
+};
+      return fn(config);
+    }
+  </script>
+</body>
+</html>
